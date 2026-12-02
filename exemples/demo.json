@@ -1336,5 +1336,17 @@
    "Intitule": "Préparer le questionnaire",
    "Responsable": "Noa Morel, MARTIN Camille"
   }
+ ],
+ "Votants": [
+  {
+   "id": 1,
+   "Email": "camille.martin@exemple.fr",
+   "Nom": "Camille Martin"
+  },
+  {
+   "id": 2,
+   "Email": "sacha.nouveau@exemple.fr",
+   "Nom": "Sacha Nouveau"
+  }
  ]
 }

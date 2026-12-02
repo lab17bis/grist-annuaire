@@ -89,6 +89,11 @@ Les colonnes propres à d'autres outils (`Role` de grist-projet, `Groupes` de l'
 | `exemples/demo.json` | Données fictives de la démonstration et de l'exemple |
 | `vendor/dsfr/` | Système de design de l'État |
 
+## Passerelles avec les autres outils
+
+- L'annuaire repère les tables qui citent des personnes ou des structures (références ou noms en texte : réunions, actions, points, liens du graphe, propositions, signalements…) et montre où chaque personne apparaît. Une fusion réécrit les références ; les noms écrits en texte sont signalés.
+- **Personnes connues ailleurs** : dans l'onglet *Importer*, l'annuaire liste les personnes qui ont une adresse dans un autre outil du document (votants d'une consultation, destinataires d'un sondage, inscrits, affectations du management) mais pas de fiche, et les ajoute d'un clic. Rien n'est écrit sans ce clic.
+
 ## Limites
 
 - Un widget ne peut pas envoyer de courriel ni de notification.

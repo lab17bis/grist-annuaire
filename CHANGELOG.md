@@ -2,6 +2,10 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-02 (passerelles entre outils)
+- Onglet Importer : « Personnes connues ailleurs dans le document » liste les personnes qui ont une adresse dans un autre outil (votants, destinataires, inscrits, affectations) sans fiche dans l'annuaire, et les ajoute d'un clic.
+- Noms en texte surveillés lors d'un renommage ou d'une fusion : aussi `Propositions.Auteur` et `Signalements.Responsable`.
+
 ## 2026-11-28 (statut de l'éditeur)
 - Barre de l'éditeur : le statut affiche « Non enregistré » (au lieu de « Modifications non enregistrées »), plus court ; la barre ne passe plus sur deux lignes sur un écran étroit.
 

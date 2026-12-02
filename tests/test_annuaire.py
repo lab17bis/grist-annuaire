@@ -122,6 +122,13 @@ with sync_playwright() as p:
     verifier('aperçu réel', pg.locator('.cl-apercu #an-app .an-table').count() == 1)
     pg.locator('.cl-barre .cl-onglets label', has_text='Aperçu').click(); pg.wait_for_timeout(300)
     verifier('mention d\'information affichée', 'gestionnaires de l\'annuaire' in pg.locator('.an-mention').inner_text())
+    # Personnes connues ailleurs dans le document (votants de la consultation) et absentes de l'annuaire
+    n0 = etat(pg)['personnes']
+    pg.goto(URL + '#/importer'); pg.wait_for_selector('#imp-texte', state='attached')
+    x = pg.locator('body').inner_text()
+    verifier('connues ailleurs : seule la personne absente est proposée', 'Sacha Nouveau' in x and 'Personnes connues ailleurs' in x and pg.get_by_role('button', name="Ajouter ces 1 personne(s) à l'annuaire").count() == 1)
+    pg.get_by_role('button', name="Ajouter ces 1 personne(s) à l'annuaire").click(); pg.wait_for_timeout(400)
+    verifier('connues ailleurs : fiche ajoutée, bloc retiré', etat(pg)['personnes'] == n0 + 1 and 'Personnes connues ailleurs' not in pg.locator('body').inner_text())
     pg.screenshot(path='/tmp/annuaire.png', full_page=True)
     verifier('aucune erreur JavaScript', not erreurs)
     if erreurs: print(erreurs)

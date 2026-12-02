@@ -35,9 +35,15 @@
   var TYPES_PERSO = [['texte', 'Texte court', 'Text'], ['texteLong', 'Texte long', 'Text'], ['choix', 'Choix dans une liste', 'Choice'],
     ['choixMultiple', 'Plusieurs choix dans une liste', 'ChoiceList'], ['date', 'Date', 'Date'], ['nombre', 'Nombre', 'Numeric'], ['case', 'Case à cocher', 'Bool']];
   // Colonnes de texte connues des autres outils où un nom de personne peut être écrit.
-  var MENTIONS_TEXTE = { Actions_reunion: ['Responsable'], Reunions: ['Participants', 'Excuses', 'Animation', 'Secretariat'], Points: ['Porteur'], Liens: ['De', 'Vers'] };
+  var MENTIONS_TEXTE = { Actions_reunion: ['Responsable'], Reunions: ['Participants', 'Excuses', 'Animation', 'Secretariat'], Points: ['Porteur'], Liens: ['De', 'Vers'],
+    Propositions: ['Auteur'], Signalements: ['Responsable'] };
+  // Tables d'autres outils qui connaissent des personnes par leur adresse (votants, destinataires, inscrits, réponses…) :
+  // [table, colonne du courriel, colonne du nom]. Les personnes absentes de l'annuaire peuvent y être ajoutées (onglet Importer).
+  var SOURCES_PERSONNES = [['Votants', 'Email', 'Nom'], ['Destinataires', 'Courriel', 'Nom'], ['Affectations', 'Email', 'Nom'],
+    ['Inscriptions', 'Courriel', 'Nom'], ['Reponses', 'Courriel', 'Nom']];
   var NOMS_TABLES = { Projets: 'Projets', Actions: 'Actions de projet', Actions_reunion: 'Actions de réunion', Reunions: 'Réunions', Points: 'Points de réunion',
-    Groupes: 'Groupes', Comptes: 'Comptes Grist', Liens: 'Liens du graphe', Journal: 'Journal des projets', Documents: 'Documents des projets', Signalements: 'Signalements', Structures: 'Structures' };
+    Groupes: 'Groupes', Comptes: 'Comptes Grist', Liens: 'Liens du graphe', Journal: 'Journal des projets', Documents: 'Documents des projets', Signalements: 'Signalements', Structures: 'Structures',
+    Propositions: 'Propositions (consultation)', Votants: 'Votants (consultation)', Sollicitations: 'Sollicitations', Satisfaction: 'Satisfaction', Presences: 'Présences', Destinataires: 'Destinataires du sondage' };
 
   var reglages = {}, R = {};
   function appliquerReglages(r) {
@@ -172,7 +178,7 @@
       champsPerso: [{ col: 'Competences', libelle: 'Compétences', type: 'choixMultiple', options: ['Animation', 'Facilitation', 'Données', 'Design', 'Juridique'] }] });
     return fetch('exemples/demo.json').then(function (r) { return r.json(); }).then(function (json) {
       data.Structures = json.Structures; data.Personnes = json.Personnes;
-      autres = { Projets: json.Projets, Groupes: json.Groupes, Actions_reunion: json.Actions_reunion };
+      autres = { Projets: json.Projets, Groupes: json.Groupes, Actions_reunion: json.Actions_reunion, Votants: json.Votants || [] };
       data.Comptes = [{ id: 1, Email: 'camille.martin@exemple.fr' }];
       moi.email = 'camille.martin@exemple.fr'; moi.verifie = true;
     });
@@ -198,6 +204,7 @@
         });
       });
       Object.keys(MENTIONS_TEXTE).forEach(function (t) { if (table(t)) cibles[t] = 1; });
+      SOURCES_PERSONNES.forEach(function (x) { if (table(x[0]) && aCol(x[0], x[1])) cibles[x[0]] = 1; });
       var noms = Object.keys(cibles);
       return Promise.all([lire('Personnes'), lire('Structures'), lire('Comptes')].concat(noms.map(lire))).then(function (res) {
         data.Personnes = res[0] || []; data.Structures = res[1] || []; data.Comptes = res[2];
@@ -916,6 +923,7 @@
     var h = navigation('importer') + '<h1 class="fr-h3">Importer des personnes</h1>' + blocAlerte() +
       '<p>Importez une liste depuis un tableur, enregistrée au format CSV (séparateur point-virgule ou virgule, première ligne = noms des colonnes). Rien n\'est écrit avant que vous cliquiez sur « Importer ». Réservé aux propriétaires et aux gestionnaires de l\'annuaire.</p>';
     var imp = etat.imp;
+    if (!imp) h += blocConnuesAilleurs();
     h += '<div class="fr-upload-group fr-mb-3w"><label class="fr-label" for="imp-fichier">Fichier CSV<span class="fr-hint-text">Le fichier est lu dans votre navigateur ; il n\'est envoyé nulle part.</span></label>' +
       '<input class="fr-upload" type="file" id="imp-fichier" accept=".csv,text/csv,text/plain"></div>' +
       '<details class="fr-mb-3w"><summary>Ou coller le contenu</summary>' + champ('imp-texte', 'Contenu CSV', '', { multiligne: true, lignes: 6 }) +
@@ -938,6 +946,40 @@
       '<ul class="fr-btns-group fr-btns-group--inline-md fr-mt-2w"><li><button type="button" class="fr-btn" data-action="importer"' + (aImporter ? '' : ' disabled') + '>Importer ' + aImporter + ' personne(s)</button></li>' +
       '<li><button type="button" class="fr-btn fr-btn--secondary" data-action="abandonner-import">Abandonner</button></li></ul>';
     return h;
+  }
+  // Personnes connues ailleurs dans le document (par leur adresse) et absentes de l'annuaire.
+  function connuesAilleurs() {
+    var deja = {}, res = [];
+    data.Personnes.forEach(function (p) { var e = emailDe(p); if (e) deja[e] = 1; });
+    SOURCES_PERSONNES.forEach(function (x) {
+      (autres[x[0]] || []).forEach(function (l) {
+        var e = String(l[x[1]] || '').trim().toLowerCase(), nom = String(l[x[2]] || '').trim();
+        if (!e || !nom || deja[e] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
+        deja[e] = 1; res.push({ nom: nom, email: e, source: NOMS_TABLES[x[0]] || x[0] });
+      });
+    });
+    return res.sort(function (a, b) { return a.nom.localeCompare(b.nom, 'fr'); });
+  }
+  function blocConnuesAilleurs() {
+    var l = connuesAilleurs();
+    if (!l.length || !colCourriel() && !DEMO) return '';
+    return '<section class="fr-mb-5w"><h2 class="fr-h5">Personnes connues ailleurs dans le document</h2>' +
+      '<p class="fr-text--sm">' + l.length + ' personne(s) ont une adresse dans un autre outil du document (votants, destinataires, inscrits…) mais pas de fiche dans l\'annuaire. Les ajouter évite de les saisir deux fois.</p>' +
+      '<div class="fr-table fr-table--sm an-table"><div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content"><table><caption class="fr-sr-only">Personnes connues ailleurs</caption><thead><tr><th scope="col">Nom</th><th scope="col">Courriel</th><th scope="col">Connue dans</th></tr></thead><tbody>' +
+      l.slice(0, 100).map(function (r) { return '<tr><td>' + esc(r.nom) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.source) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div></div>' +
+      (l.length > 100 ? '<p class="fr-text--sm">Seules les 100 premières sont affichées ; toutes seront ajoutées.</p>' : '') +
+      '<button type="button" class="fr-btn fr-btn--secondary" data-action="ajouter-connues">Ajouter ces ' + l.length + ' personne(s) à l\'annuaire</button></section>';
+  }
+  function ajouterConnues() {
+    var l = connuesAilleurs(), cc = DEMO ? 'Email' : colCourriel();
+    if (!l.length || !cc) return;
+    var cols = { Nom: l.map(function (r) { return r.nom; }) };
+    cols[cc] = l.map(function (r) { return r.email; });
+    ecrire([['BulkAddRecord', 'Personnes', l.map(function () { return null; }), cols]]).then(function () {
+      etat.garderAlerte = true;
+      etat.alerte = { type: 'success', texte: l.length + ' personne(s) ajoutée(s) à l\'annuaire. Complétez leur structure dans leur fiche.' };
+      return DEMO ? null : charger();
+    }).then(rendre).catch(function (err) { etat.alerte = { type: 'error', texte: messageRefus(err, 'Ajout impossible.') }; rendre(); });
   }
   function importer() {
     var imp = etat.imp, an = analyserImport().filter(function (r) { return r.statut === 'nouvelle' || (imp.doublons && r.statut === 'doublon'); });
@@ -1444,6 +1486,7 @@
     if (a === 'lire-texte') { var z = document.getElementById('imp-texte'); demarrerImport(z.value, ''); return; }
     if (a === 'abandonner-import') { etat.imp = null; rendre(); return; }
     if (a === 'importer') { importer(); return; }
+    if (a === 'ajouter-connues') { t.disabled = true; ajouterConnues(); return; }
   });
   function demarrerImport(texte, nom) {
     var c = lireCsv(texte);
