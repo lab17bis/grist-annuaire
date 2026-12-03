@@ -50,7 +50,7 @@ Si les tables ont déjà des règles posées par un autre outil (par exemple gri
 
 ## Le régler
 
-La barre de l'éditeur est commune à tous les widgets : nom du widget et statut d'enregistrement à gauche, onglets *Réglages*, *En-tête et pied*, *Aperçu* et *Publication* au centre, bouton *Enregistrer* à droite. L'annuaire s'utilise dans l'onglet *Aperçu*, ouvert par défaut ; les réglages en cours, même non enregistrés, s'y appliquent.
+La barre de l'éditeur est commune à tous les widgets : nom du widget et statut d'enregistrement à gauche, onglets *Réglages*, *En-tête et pied*, *Aperçu*, *Publication* et *Statistiques* au centre, bouton *Enregistrer* à droite. L'annuaire s'utilise dans l'onglet *Aperçu*, ouvert par défaut ; les réglages en cours, même non enregistrés, s'y appliquent.
 
 **Éditeur du widget ou page d'usage, avec le même lien.** Chaque vue Grist choisit ce qu'elle affiche (onglet *Publication*, rubrique *Affichage de cette vue Grist*) : l'**éditeur du widget** (affichage par défaut) ou la **page d'usage** (l'outil avec son en-tête et son pied de page, sans barre de réglages ; un lien *Éditer le widget*, en bas de page, rouvre l'éditeur). Après *Appliquer à cette vue*, cliquez sur *Enregistrer* en haut à droite de la vue Grist pour garder le choix. Pour avoir les deux dans un document, ajoutez deux vues Personnalisées avec la même adresse. Ce choix n'est pas une protection : les droits restent ceux du document (Partager, Permissions avancées).
 
@@ -93,6 +93,16 @@ Les colonnes propres à d'autres outils (`Role` de grist-projet, `Groupes` de l'
 
 - L'annuaire repère les tables qui citent des personnes ou des structures (références ou noms en texte : réunions, actions, points, liens du graphe, propositions, signalements…) et montre où chaque personne apparaît. Une fusion réécrit les références ; les noms écrits en texte sont signalés.
 - **Personnes connues ailleurs** : dans l'onglet *Importer*, l'annuaire liste les personnes qui ont une adresse dans un autre outil du document (votants d'une consultation, destinataires d'un sondage, inscrits, affectations du management) mais pas de fiche, et les ajoute d'un clic. Rien n'est écrit sans ce clic.
+
+## Statistiques de visite
+
+L'onglet *Statistiques* de l'éditeur compte les affichages des pages du document : pages publiques et vues dans Grist. Il donne le nombre de visites par jour (ou par mois), les heures les plus fréquentées, le détail par page, et permet de filtrer par page et par type d'affichage.
+
+- **Mise en route, une fois par document** : *Créer le compteur de visites* ajoute une table `Visites` (moment, outil, page, contexte) et une page « Formulaire des visites », publiée ; il reste à copier le lien de ce formulaire (bouton *Copier le lien* de la page) et à le coller dans l'onglet. Tous les widgets du document partagent ensuite ce compteur.
+- **Rien d'identifiant** : ni adresse IP, ni cookie, ni identifiant, rien n'est gardé dans le navigateur. Le moment de la visite est posé par Grist à l'arrivée de la ligne. Chaque affichage passe par le formulaire publié (droit d'ajout seul) : il n'apparaît pas dans l'historique d'annulation des personnes connectées, et une personne en lecture seule est comptée.
+- **Ce qui n'est pas compté** : les robots qui se déclarent, les navigateurs pilotés par un programme, les pages jamais affichées à l'écran (onglet en arrière-plan, préchargement) et celles restées moins de 3 secondes sans aucune action. Une page compte une fois par chargement ; une personne qui revient trois fois compte trois fois.
+- **Réglages** : compter ou non les vues dans Grist ; effacer les visites de plus de 13 mois.
+- C'est un indicateur, pas une mesure exacte : un robot qui imite un navigateur peut être compté, et une ligne peut être ajoutée à la main par le lien du formulaire. Le code est commun à tous les widgets (`commun/visites.js`).
 
 ## Limites
 
