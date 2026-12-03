@@ -297,6 +297,9 @@
       var moment = colsT.filter(function (c) { return c.colId === "Moment"; })[0];
       var retirer = champs.filter(function (f) { return moment && f.colRef === moment.id; }).map(function (f) { return ["RemoveRecord", "_grist_Views_section_field", f.id]; });
       if (retirer.length) { await G.applyUserActions(retirer); }
+      // Titre et texte du formulaire (sinon « Titre du formulaire ») : un formulaire technique, à ne pas remplir.
+      var restants = champs.filter(function (f) { return !(moment && f.colRef === moment.id); });
+      await G.applyUserActions([["UpdateRecord", "_grist_Views_section", v.sectionRef, { layoutSpec: JSON.stringify(misePageFormulaire(restants.map(function (f) { return f.id; }))) }]]);
       // Publication du formulaire (comme le bouton « Publier » de Grist).
       var pages = lignes(await G.fetchTable("_grist_Pages")).filter(function (p) { return p.viewRef === v.viewRef; });
       try {
@@ -309,6 +312,15 @@
       } catch (e) { /* publication à faire dans Grist (bouton « Publier » de la page) */ }
       // Colonne des réglages, ajoutée après le formulaire : elle n'en fait pas partie.
       await G.applyUserActions([["AddColumn", TABLE, COL_CONFIG, { type: "Text", label: COL_CONFIG, description: JSON.stringify({ grist: true }) }]]);
+    }
+
+    function uid() { return "v" + Math.random().toString(36).slice(2, 12); }
+    function misePageFormulaire(champsIds) {
+      return { id: uid(), type: "Layout", children: [
+        { id: uid(), type: "Paragraph", text: "# **Compteur de visites**", alignment: "center" },
+        { id: uid(), type: "Paragraph", text: "Formulaire technique : les pages de ce document y ajoutent une ligne à chaque affichage. Ne le remplissez pas.", alignment: "center" },
+        { id: uid(), type: "Section", children: [{ id: uid(), type: "Paragraph", text: "## **Visite**" }].concat(champsIds.map(function (i) { return { id: uid(), type: "Field", leaf: i }; })) },
+        { id: uid(), type: "Submit" }] };
     }
 
     // 2. Lien du formulaire publié (Grist ne le donne qu'à l'écran : il faut le copier).
