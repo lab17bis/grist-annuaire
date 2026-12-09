@@ -28,3 +28,11 @@ a[href="#/reglages"], a[href="#reglages"], li:has(> a[href="#/reglages"]), #gc-r
 /* Widget sans accès au document : seul le message reste visible. */
 .lab-sans-acces > *:not(.lab-acces) { display: none !important; }
 .lab-acces { margin: 1rem; }
+
+/* Étroit : les onglets passent sur leur propre ligne et défilent au lieu de faire déborder la page. */
+.cl-onglets { max-width: 100%; }
+.cl-onglets .fr-segmented__elements { flex-wrap: nowrap; }
+@media (max-width: 600px) {
+  .cl-onglets { order: 3; flex: 1 0 100%; overflow-x: auto; justify-content: flex-start; }
+  .cl-actions { flex: 1 1 auto; min-width: 0; }
+}

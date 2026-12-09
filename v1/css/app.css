@@ -33,7 +33,9 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .an-infos dt { font-weight: 700; margin-top: .75rem; }
 .an-infos dd { margin: 0; }
 .an-form { max-width: 60rem; }
-.an-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 1.5rem; }
+.an-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem 1.5rem; }
+.an-grille > * { margin: 0; min-width: 0; }
+.an-grille:not(:last-child) { margin-bottom: 1.5rem; }
 .an-grille .an-large { grid-column: 1 / -1; }
 .an-liste-simple { list-style: none; padding: 0; margin: 0; }
 .an-liste-simple li { padding: .375rem 0; border-bottom: 1px solid var(--border-default-grey); }
