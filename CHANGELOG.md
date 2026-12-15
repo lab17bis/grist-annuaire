@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-15 (document de démonstration)
+- Réglage *Document de démonstration* (onglet Réglages) : quand il est coché, ouvrir *Ma fiche* n'ajoute aucune ligne à `Comptes` et les fiches créées portent l'auteur fictif `demonstration@exemple.fr` au lieu de l'adresse de la personne connectée. Un bandeau le rappelle sur *Ma fiche*. Décoché par défaut : rien ne change dans les documents existants.
+
 ## 2026-12-09 (espacement et débordements)
 - Mise en page : correction d'un défaut qui collait ou faisait chevaucher les champs, cases à cocher et boutons. Dans un volet repliable (`<details>`), Chrome récent faisait déborder chaque champ de 2 rem sur son voisin ; les champs gardent maintenant leur largeur. Les cases à cocher qui se suivent, un champ suivi d'un bouton et les grilles de champs ont un espacement régulier (fichier partagé `commun/espacement.css`).
 - Écrans étroits (520 px et moins) : plus de défilement horizontal de la page ; les onglets de la barre passent sur leur propre ligne et défilent, les tableaux défilent dans leur cadre.

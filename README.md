@@ -63,6 +63,7 @@ L'onglet *Réglages* regroupe :
 | Types de structures | Valeurs de la colonne `Structures.Type` |
 | Protection des données | Délai de conservation après archivage (mois), mention d'information |
 | Règles d'accès | État des règles de `Personnes`, `Structures` et `Comptes`, bouton pour les installer ou les compléter |
+| Document de démonstration | Case à cocher pour un document montré à d'autres : ouvrir *Ma fiche* n'enregistre ni compte ni adresse, et les fiches ajoutées portent l'auteur fictif `demonstration@exemple.fr` |
 
 Les réglages sont enregistrés en JSON dans la **description de la colonne `Config_annuaire`** de la table `Personnes`. Ne supprimez pas cette colonne.
 

@@ -54,7 +54,9 @@
       typesStructure: Array.isArray(reglages.listes && reglages.listes.typesStructure) && reglages.listes.typesStructure.length ? reglages.listes.typesStructure : null,
       purgeMois: reglages.purgeMois === 0 ? 0 : (Number(reglages.purgeMois) > 0 ? Number(reglages.purgeMois) : 12),
       mention: typeof reglages.mention === 'string' ? reglages.mention : MENTION_DEFAUT,
-      ignores: Array.isArray(reglages.pasDoublons) ? reglages.pasDoublons : []
+      ignores: Array.isArray(reglages.pasDoublons) ? reglages.pasDoublons : [],
+      // Document de démonstration : personne n'y est reconnu ni enregistré, auteur fictif sur ce qui est créé.
+      demonstration: reglages.demonstration === true
     };
     CHAMPS_PREVUS.forEach(function (c) { var v = (reglages.champs || {})[c[0]]; R.champs[c[0]] = v === undefined ? c[3] : !!v; });
     var page = Object.assign({ marque: '', titre: 'Annuaire', pied: { accessibilite: '' } }, reglages.page || {});
@@ -330,8 +332,17 @@
   // Écritures
   // ---------------------------------------------------------------------------
 
+  function anonymiser(actions) {
+    if (!R.demonstration) return actions;
+    return actions.map(function (a) {
+      if ((a[0] !== 'AddRecord' && a[0] !== 'BulkAddRecord') || !aCol(a[1], 'Cree_par') || (a[3] && a[3].Cree_par !== undefined)) return a;
+      var v = Object.assign({}, a[3]);
+      v.Cree_par = a[0] === 'BulkAddRecord' ? a[2].map(function () { return 'demonstration@exemple.fr'; }) : 'demonstration@exemple.fr';
+      return [a[0], a[1], a[2], v];
+    });
+  }
   function ecrire(actions) {
-    if (!DEMO) return grist.docApi.applyUserActions(actions);
+    if (!DEMO) return grist.docApi.applyUserActions(anonymiser(actions));
     var ret = [];
     actions.forEach(function (a) {
       var t = a[1], tab = t === 'Personnes' || t === 'Structures' ? data[t] : (autres[t] = autres[t] || []);
@@ -677,6 +688,7 @@
 
   function vueMoi() {
     var h = navigation('moi') + '<h1 class="fr-h3">Ma fiche</h1>' + blocAlerte();
+    if (R.demonstration && !DEMO) return h + '<div class="fr-notice fr-notice--info"><div class="fr-container"><div class="fr-notice__body"><p class="fr-notice__title">Document de démonstration : l\'annuaire ne vous reconnaît pas et n\'enregistre aucun compte pour vous. Consultez les fiches fictives.</p></div></div></div>';
     if (!moi.email) {
       if (!data.Comptes && !DEMO) return h + '<p>Pour vous reconnaître, l\'annuaire a besoin de la table <code>Comptes</code>, créée à l\'installation. Demandez à un propriétaire du document de cliquer sur « Mettre le document à jour ».</p>';
       if (!moi.verifie) return h + '<p>Identification en cours…</p>';
@@ -689,7 +701,7 @@
       '<a class="fr-btn" href="#/nouvelle-personne" data-moi="1">Créer ma fiche</a>' + blocMention();
   }
   function assurerCompte() {
-    if (DEMO || moi.email || !data.Comptes) { moi.verifie = true; return Promise.resolve(); }
+    if (DEMO || R.demonstration || moi.email || !data.Comptes) { moi.verifie = true; return Promise.resolve(); }
     // Une ligne ajoutée à Comptes reçoit l'adresse de la personne connectée (formule d'initialisation).
     var nid = null;
     return grist.docApi.applyUserActions([['AddRecord', 'Comptes', null, {}]]).then(function (r) {
@@ -1051,6 +1063,9 @@
     h += '<h2 class="fr-h5 fr-mt-3w">Protection des données</h2>' +
       champ('rg-purge', 'Délai de conservation après archivage (mois)', b.purgeMois === undefined ? 12 : b.purgeMois, { type: 'number', attrs: 'min="0" max="120"', aide: 'Les fiches archivées depuis plus longtemps sont proposées à la suppression (filtre « Statut »). 0 : jamais. Rien n\'est supprimé sans votre action.' }) +
       champ('rg-mention', 'Mention d\'information', typeof b.mention === 'string' ? b.mention : MENTION_DEFAUT, { multiligne: true, lignes: 6, aide: 'Affichée en bas de l\'annuaire et des fiches. À faire valider par le délégué à la protection des données de votre organisation.' });
+    h += '<h2 class="fr-h5 fr-mt-3w">Document de démonstration</h2>' +
+      '<div class="fr-checkbox-group fr-mb-2w"><input type="checkbox" id="rg-demo"' + (b.demonstration === true ? ' checked' : '') + '><label class="fr-label" for="rg-demo">Ce document sert de démonstration' +
+      '<span class="fr-hint-text">Personne n\'y est reconnu : aucune ligne n\'est ajoutée à Comptes, « Ma fiche » ne propose rien, et ce qui est créé porte un auteur fictif au lieu de l\'adresse de la personne connectée. À réserver à un document de données fictives.</span></label></div>';
     h += '<h2 class="fr-h5 fr-mt-3w">Règles d\'accès</h2>' + blocRegles() + '</div>';
     return h;
   }
@@ -1070,6 +1085,7 @@
     if (t) { var v = t.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (v.length) d.listes.typesStructure = v; }
     var pu = q('rg-purge'); if (pu) d.purgeMois = Math.max(0, num(pu.value));
     var me = q('rg-mention'); if (me) d.mention = me.value.trim();
+    var de = q('rg-demo'); if (de) { if (de.checked) d.demonstration = true; else delete d.demonstration; }
     // Nom de colonne des champs nouveaux, unique.
     var pris = {}; meta.colonnes.forEach(function (c) { if (table('Personnes') && c.parentId === table('Personnes').id) pris[c.colId.toLowerCase()] = 1; });
     d.champsPerso.forEach(function (c) { if (c.col) pris[c.col.toLowerCase()] = 1; });
