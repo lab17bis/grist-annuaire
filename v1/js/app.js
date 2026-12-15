@@ -1040,8 +1040,16 @@
     return s.slice(0, 40);
   }
   function reglagesPropres() {
+    var b = brouillonReglages;
+    var h = '<div class="cl-panneau"><p class="fr-text--sm">Réservé aux propriétaires du document. Les réglages sont enregistrés dans la description de la colonne <code>' + NOM_COLONNE_CONFIG + '</code> de la table Personnes.</p>' + '<p class="fr-text--sm">Les autres sous-onglets règlent les champs des fiches, les types de structures, la protection des données et les règles d\'accès.</p>';
+    h += '<h2 class="fr-h5 fr-mt-3w">Document de démonstration</h2>' +
+      '<div class="fr-checkbox-group fr-mb-2w"><input type="checkbox" id="rg-demo"' + (b.demonstration === true ? ' checked' : '') + '><label class="fr-label" for="rg-demo">Ce document sert de démonstration' +
+      '<span class="fr-hint-text">Personne n\'y est reconnu : aucune ligne n\'est ajoutée à Comptes, « Ma fiche » ne propose rien, et ce qui est créé porte un auteur fictif au lieu de l\'adresse de la personne connectée. À réserver à un document de données fictives.</span></label></div>';
+    return h + '</div>';
+  }
+  function reglagesChamps() {
     var b = brouillonReglages; b.champs = b.champs || {}; b.champsPerso = b.champsPerso || [];
-    var h = '<div class="cl-panneau"><p class="fr-text--sm">Réservé aux propriétaires du document. Les réglages sont enregistrés dans la description de la colonne <code>' + NOM_COLONNE_CONFIG + '</code> de la table Personnes.</p>' +
+    var h = '<div class="cl-panneau">' +
       '<h2 class="fr-h5">Champs prévus</h2><p class="fr-text--sm">Nom, courriel et structure sont toujours présents. Un champ désactivé est masqué ; ses données restent dans Grist.</p>';
     CHAMPS_PREVUS.forEach(function (c) {
       var v = b.champs[c[0]] === undefined ? c[3] : !!b.champs[c[0]];
@@ -1059,16 +1067,25 @@
         '</div></div>';
     });
     h += '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left" data-rg-ajouter>Ajouter un champ</button>';
-    h += '<h2 class="fr-h5 fr-mt-3w">Types de structures</h2>' + champ('rg-types', 'Une valeur par ligne', ((b.listes && b.listes.typesStructure) || typesStructure()).join('\n'), { multiligne: true, lignes: 5, aide: 'Colonne Structures.Type' });
-    h += '<h2 class="fr-h5 fr-mt-3w">Protection des données</h2>' +
+    return h + '</div>';
+  }
+  function reglagesStructures() {
+    var b = brouillonReglages;
+    var h = '<div class="cl-panneau">';
+    h += '<h2 class="fr-h5">Types de structures</h2>' + champ('rg-types', 'Une valeur par ligne', ((b.listes && b.listes.typesStructure) || typesStructure()).join('\n'), { multiligne: true, lignes: 5, aide: 'Colonne Structures.Type' });
+    return h + '</div>';
+  }
+  function reglagesDonneesPerso() {
+    var b = brouillonReglages;
+    var h = '<div class="cl-panneau">';
+    h += '<h2 class="fr-h5">Protection des données</h2>' +
       champ('rg-purge', 'Délai de conservation après archivage (mois)', b.purgeMois === undefined ? 12 : b.purgeMois, { type: 'number', attrs: 'min="0" max="120"', aide: 'Les fiches archivées depuis plus longtemps sont proposées à la suppression (filtre « Statut »). 0 : jamais. Rien n\'est supprimé sans votre action.' }) +
       champ('rg-mention', 'Mention d\'information', typeof b.mention === 'string' ? b.mention : MENTION_DEFAUT, { multiligne: true, lignes: 6, aide: 'Affichée en bas de l\'annuaire et des fiches. À faire valider par le délégué à la protection des données de votre organisation.' });
-    h += '<h2 class="fr-h5 fr-mt-3w">Document de démonstration</h2>' +
-      '<div class="fr-checkbox-group fr-mb-2w"><input type="checkbox" id="rg-demo"' + (b.demonstration === true ? ' checked' : '') + '><label class="fr-label" for="rg-demo">Ce document sert de démonstration' +
-      '<span class="fr-hint-text">Personne n\'y est reconnu : aucune ligne n\'est ajoutée à Comptes, « Ma fiche » ne propose rien, et ce qui est créé porte un auteur fictif au lieu de l\'adresse de la personne connectée. À réserver à un document de données fictives.</span></label></div>';
-    h += '<h2 class="fr-h5 fr-mt-3w">Règles d\'accès</h2>' + blocRegles() + '</div>';
-    return h;
+    h += '<h2 class="fr-h5 fr-mt-3w">Règles d\'accès</h2>' + blocRegles();
+    return h + '</div>';
   }
+  var RENDUS_REGLAGES = { reglages: reglagesPropres, champs: reglagesChamps, structures: reglagesStructures, protection: reglagesDonneesPerso };
+  function rafraichirReglages() { if (configLab) Object.keys(RENDUS_REGLAGES).forEach(function (i) { configLab.rafraichir(i); }); }
   function lireReglages(b) {
     var d = JSON.parse(JSON.stringify(b || {}));
     d.champs = d.champs || {}; d.champsPerso = d.champsPerso || []; d.listes = d.listes || {};
@@ -1103,7 +1120,7 @@
     if (DEMO) {
       var tp = table('Personnes');
       b.champsPerso.forEach(function (c) { if (!aCol('Personnes', c.col)) meta.colonnes.push({ id: meta.colonnes.length + 100, parentId: tp.id, colId: c.col, type: typeGrist(c.type), isFormula: false, formula: '', widgetOptions: '' }); });
-      appliquerReglages(b); brouillonReglages = b; if (configLab) { configLab.rafraichir('reglages'); configLab.message('info', 'Mode démonstration : rien n\'est enregistré. Dans Grist, les réglages sont enregistrés dans le document.'); } rendre(); return; }
+      appliquerReglages(b); brouillonReglages = b; if (configLab) { rafraichirReglages(); configLab.message('info', 'Mode démonstration : rien n\'est enregistré. Dans Grist, les réglages sont enregistrés dans le document.'); } rendre(); return; }
     if (!table('Personnes')) { if (configLab) configLab.message('error', 'Installez d\'abord l\'annuaire (onglet Annuaire).'); return; }
     var actions = [];
     if (!aCol('Personnes', NOM_COLONNE_CONFIG)) actions.push(['AddColumn', 'Personnes', NOM_COLONNE_CONFIG, { type: 'Text', label: NOM_COLONNE_CONFIG }]);
@@ -1127,7 +1144,7 @@
       brouillonReglages = b;
       return charger();
     }).then(function () {
-      if (configLab) { configLab.enregistre(); configLab.rafraichir('reglages'); configLab.message('success', 'Réglages enregistrés.'); }
+      if (configLab) { configLab.enregistre(); rafraichirReglages(); configLab.message('success', 'Réglages enregistrés.'); }
       rendre();
     }).catch(function (err) {
       if (configLab) configLab.message('error', 'Enregistrement impossible : seuls les propriétaires du document peuvent modifier les réglages. (' + ((err && err.message) || err) + ')');
@@ -1143,7 +1160,10 @@
       vue: { libelle: 'Annuaire', element: app },
       ongletInitial: route().vue === 'reglages' ? 'reglages' : 'vue',
       page: brouillonReglages.page,
-      onglets: [{ id: 'reglages', libelle: 'Réglages', rendre: function (zone) { zone.innerHTML = reglagesPropres(); } }],
+      onglets: [{ id: 'reglages', libelle: 'Général', rendre: function (zone) { zone.innerHTML = reglagesPropres(); } },
+        { id: 'champs', libelle: 'Champs des fiches', rendre: function (zone) { zone.innerHTML = reglagesChamps(); } },
+        { id: 'structures', libelle: 'Structures', rendre: function (zone) { zone.innerHTML = reglagesStructures(); } },
+        { id: 'protection', libelle: 'Données et droits', rendre: function (zone) { zone.innerHTML = reglagesDonneesPerso(); } }],
       surApercu: function (ouvert) {
         if (ouvert && configLab && configLab.estModifie() && brouillonReglages) {
           avantApercu = reglages; appliquerReglages(lireReglages(brouillonReglages)); rendre();
@@ -1164,14 +1184,14 @@
     else brouillonReglages.champsPerso.splice(num(t.getAttribute('data-rg-retirer')), 1);
     // Les champs sans colonne encore créée gardent un nom provisoire : on l'efface pour le recalculer.
     brouillonReglages.champsPerso.forEach(function (c) { if (c.col && !aCol('Personnes', c.col) && !DEMO) delete c.col; });
-    if (configLab) { configLab.modifie(true); configLab.rafraichir('reglages'); }
+    if (configLab) { configLab.modifie(true); rafraichirReglages(); }
   });
   document.addEventListener('change', function (e) {
     var t = e.target.closest('[data-rg-perso][data-cle="type"]');
     if (!t || !brouillonReglages) return;
     brouillonReglages = lireReglages(brouillonReglages);
     brouillonReglages.champsPerso.forEach(function (c) { if (c.col && !aCol('Personnes', c.col) && !DEMO) delete c.col; });
-    if (configLab) configLab.rafraichir('reglages');
+    if (configLab) rafraichirReglages();
   });
 
   // ---------------------------------------------------------------------------
@@ -1299,7 +1319,7 @@
   }
   function blocRegles() {
     var e = etatRegles;
-    if (!e) { lireRegles().then(function () { if (configLab) configLab.rafraichir('reglages'); }); return '<p class="fr-text--sm">Lecture des règles…</p>'; }
+    if (!e) { lireRegles().then(function () { if (configLab) rafraichirReglages(); }); return '<p class="fr-text--sm">Lecture des règles…</p>'; }
     if (e.demo) return '<p class="fr-text--sm">Dans Grist, cette rubrique montre l\'état des règles d\'accès de Personnes, Structures et Comptes et propose de les installer.</p>';
     if (e.illisible) return '<p class="fr-text--sm">Seuls les propriétaires du document voient les règles d\'accès.</p>';
     var lib = { aucune: 'aucune règle', annuaire: 'règles de l\'annuaire en place', autres: 'règles d\'un autre outil (par exemple grist-projet), sans le rôle gestionnaire' };
@@ -1373,7 +1393,7 @@
       });
     }).then(function () {
       etatRegles = null;
-      if (!silencieux && configLab) { configLab.rafraichir('reglages'); configLab.message('success', 'Règles d\'accès installées. Vous pouvez les voir dans Grist : menu Règles d\'accès.'); }
+      if (!silencieux && configLab) { rafraichirReglages(); configLab.message('success', 'Règles d\'accès installées. Vous pouvez les voir dans Grist : menu Règles d\'accès.'); }
     }).catch(function (err) {
       if (silencieux) throw err;
       if (configLab) configLab.message('error', 'Règles non installées : seuls les propriétaires du document peuvent modifier les règles d\'accès. (' + ((err && err.message) || err) + ')');

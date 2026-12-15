@@ -104,7 +104,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#/moi'); pg.wait_for_selector('h1'); pg.wait_for_timeout(400)
     verifier('ma fiche : ouverte par le courriel', pg.locator('h1').inner_text() == 'Camille Martin')
     # Réglages : champ personnalisé
-    pg.locator('.cl-barre label', has_text='Réglages').click(); pg.wait_for_timeout(300)
+    pg.locator('.cl-barre label', has_text='Réglages').click(); pg.locator('.cl-sous label', has_text='Champs des fiches').click(); pg.wait_for_timeout(300)
     pg.locator('[data-rg-ajouter]').click(); pg.wait_for_timeout(200)
     n = pg.locator('.an-champ-perso').count()
     pg.fill('#rg-p-lib-' + str(n - 1), 'Équipe projet')
