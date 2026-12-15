@@ -127,6 +127,13 @@
 
     function signaler() { if (surChangement) { surChangement(page); } }
 
+    // Un clic sur un bouton retire d'abord le focus du champ en cours (événement « change ») : si cet événement
+    // redessinait déjà le formulaire, le bouton serait remplacé avant la fin du clic et le clic serait perdu.
+    var clicSurBouton = false;
+    conteneur.addEventListener("mousedown", function (ev) {
+      clicSurBouton = !!(ev.target.closest && ev.target.closest("[data-pe-action]"));
+    });
+
     conteneur.addEventListener("input", function (ev) {
       var c = ev.target.getAttribute("data-pe");
       if (!c) { return; }
@@ -154,13 +161,14 @@
       var ch = ev.target.getAttribute("data-pe");
       if (ch) {
         definir(page, ch, ev.target.value);
-        if (/\.src$/.test(ch)) { rendre(); }
+        if (/\.src$/.test(ch) && !clicSurBouton) { rendre(); }
         signaler();
       }
     });
     conteneur.addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-pe-action]");
       if (!b) { return; }
+      clicSurBouton = false;
       var action = b.getAttribute("data-pe-action");
       var liste = b.getAttribute("data-pe-liste") ? obtenir(page, b.getAttribute("data-pe-liste")) : null;
       var i = Number(b.getAttribute("data-pe-index"));
