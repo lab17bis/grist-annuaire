@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-15 (bloc-marque par défaut)
+- Bloc-marque « République française » affiché par défaut dès l'installation (en-tête et pied de page). Il se modifie ou se retire dans *En-tête et pied*. Un bloc-marque déjà vidé volontairement reste vide.
+
 ## 2026-12-15 (document de démonstration)
 - Réglage *Document de démonstration* (onglet Réglages) : quand il est coché, ouvrir *Ma fiche* n'ajoute aucune ligne à `Comptes` et les fiches créées portent l'auteur fictif `demonstration@exemple.fr` au lieu de l'adresse de la personne connectée. Un bandeau le rappelle sur *Ma fiche*. Décoché par défaut : rien ne change dans les documents existants.
 

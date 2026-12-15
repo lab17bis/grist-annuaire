@@ -59,7 +59,7 @@
       demonstration: reglages.demonstration === true
     };
     CHAMPS_PREVUS.forEach(function (c) { var v = (reglages.champs || {})[c[0]]; R.champs[c[0]] = v === undefined ? c[3] : !!v; });
-    var page = Object.assign({ marque: '', titre: 'Annuaire', pied: { accessibilite: '' } }, reglages.page || {});
+    var page = Object.assign({ marque: 'République\nfrançaise', titre: 'Annuaire', pied: { accessibilite: '' } }, reglages.page || {});
     if (window.PageDSFR) {
       var cible = window.PageDSFR.appliquer(page, { entete: document.getElementById('entete'), pied: document.getElementById('pied'), accueil: '#/' });
       cible.entete.id = 'entete';
@@ -1137,7 +1137,7 @@
     var z = document.getElementById('an-coque');
     if (configLab || !z || !window.ConfigLab) return;
     brouillonReglages = JSON.parse(JSON.stringify(reglages || {}));
-    brouillonReglages.page = brouillonReglages.page || { marque: '', titre: 'Annuaire', pied: { accessibilite: '' } };
+    brouillonReglages.page = brouillonReglages.page || { marque: 'République\nfrançaise', titre: 'Annuaire', pied: { accessibilite: '' } };
     configLab = window.ConfigLab.monter(z, {
       nom: 'Widget annuaire',
       vue: { libelle: 'Annuaire', element: app },
