@@ -27,6 +27,7 @@
  *   options.ongletInitial : facultatif, identifiant de l'onglet à ouvrir (« vue » ouvre l'Aperçu)
  *   options.outil         : facultatif, nom de l'outil pour les statistiques (« grist-reunion » ; par défaut, déduit de l'adresse)
  *   options.statistiques  : facultatif, false pour ne pas afficher l'onglet « Statistiques »
+ *   options.detail        : facultatif, vrai si l'outil compte des éléments (VisitesLab.evenement) : l'onglet propose alors le suivi détaillé
  * Onglet « Statistiques » : compteur de visites commun (commun/visites.js, chargé par la page du widget).
  * Renvoie { modifie(oui), message(type, texte), enregistre(oui), onglet(id), rafraichir(id), ongletActif(), estModifie() }.
  * rafraichir(id) redessine un onglet propre à l'outil (par exemple après un enregistrement).
@@ -269,7 +270,7 @@
       if (i === "apercu") { rendreApercu(); }
       if (i === "publication" && opt.publication && opt.publication.publier) { resultatPublier(zone("publication"), opt.publication.publier, id); }
       if (i === "statistiques") {
-        if (!statsMontees) { statsMontees = global.VisitesLab.monterStatistiques(zone("statistiques"), { outil: opt.outil }); }
+        if (!statsMontees) { statsMontees = global.VisitesLab.monterStatistiques(zone("statistiques"), { outil: opt.outil, detail: opt.detail === true }); }
         else if (statsMontees.rafraichir) { statsMontees.rafraichir(); }
       }
       if (opt.surOnglet) { try { opt.surOnglet(i); } catch (e) { /* sans effet */ } }
