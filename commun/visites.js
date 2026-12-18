@@ -21,7 +21,15 @@
  *   options.lien    : lien du formulaire publié des visites (pages sans accès au document, comme un questionnaire public)
  *   options.base    : adresse de l'API REST du document (pages publiques qui lisent le document)
  * Comptage automatique coupé par l'attribut data-auto="false" de la balise script, ou par VisitesLab.automatique(false).
- * VisitesLab.monterStatistiques(zone, { outil, page }) : onglet « Statistiques » de l'éditeur (dans Grist).
+ * VisitesLab.evenement(options) compte une action précise sur un élément (détail par élément, facultatif) : consultation
+ *                                d'une fiche, téléchargement, clic sur un lien. Ligne de la table Visites avec les colonnes Action et Element.
+ *   options.action  : « Consultation », « Téléchargement » ou « Lien »
+ *   options.element : nom de l'élément (titre de la ressource, de la proposition…), 200 signes au plus
+ *   options.outil, options.page, options.lien, options.base : comme pour demarrer()
+ *   Rien n'est compté tant que le détail n'est pas prêt dans le document (colonnes ajoutées par l'onglet Statistiques) et activé
+ *   pour l'outil : l'appel est alors sans effet, jamais une erreur. Une consultation compte une seule fois par chargement.
+ * VisitesLab.monterStatistiques(zone, { outil, page, detail }) : onglet « Statistiques » de l'éditeur (dans Grist).
+ *   detail: true quand l'outil compte des éléments (evenement) : l'onglet propose alors le suivi détaillé et le classement par élément.
  * VisitesLab.lireReglages()      -> Promise<{ lien, base, section, grist } | null>
  */
 (function (global) {
@@ -29,6 +37,9 @@
 
   var TABLE = "Visites";
   var COL_CONFIG = "Config_visites";
+  var ACTIONS = ["Consultation", "Téléchargement", "Lien"];
+  // Outils pour lesquels le détail par élément est actif par défaut ; réglable pour chaque outil dans l'onglet Statistiques.
+  var DETAIL_DEFAUT = ["grist-catalogue", "grist-consultation", "grist-portail"];
   var ROBOTS = /bot|crawl|spider|slurp|scrap|headless|lighthouse|pagespeed|pingdom|uptime|monitor|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|skype|curl|wget|python|java\/|httpclient|okhttp|go-http|phantom|selenium|puppeteer|playwright/i;
   var compte = false, demande = null;
   // <script src="commun/visites.js" data-auto="false"> : pas de comptage automatique (éditeurs séparés, pages qui comptent elles-mêmes).
@@ -99,7 +110,11 @@
   function reglagesDe(description) {
     var c = json(description, {});
     var a = c.lien && analyserLien(c.lien);
-    return a ? Object.assign(a, { grist: c.grist !== false }) : null;
+    return a ? Object.assign(a, { grist: c.grist !== false, detailPret: c.detailPret === true, detail: c.detail && typeof c.detail === "object" ? c.detail : {} }) : null;
+  }
+  function detailActif(r, outil) {
+    if (!r || !r.detailPret) { return false; }
+    return r.detail && r.detail[outil] !== undefined ? !!r.detail[outil] : DETAIL_DEFAUT.indexOf(outil) >= 0;
   }
 
   function estRobot() {
@@ -167,6 +182,35 @@
     return demande;
   }
 
+
+  // Détail par élément : une ligne de plus dans la table Visites, avec Action et Element.
+  var memoReglages = null, dejaVus = {};
+  function evenement(opts) {
+    opts = opts || {};
+    var action = ACTIONS.indexOf(opts.action) >= 0 ? opts.action : "";
+    var element = String(opts.element === null || opts.element === undefined ? "" : opts.element).trim().slice(0, 200);
+    if (!action || !element || estRobot()) { return Promise.resolve(false); }
+    var outil = opts.outil || outilParDefaut();
+    if (action === "Consultation") {
+      if (global.document.visibilityState !== "visible") { return Promise.resolve(false); }
+      var cle = outil + "|" + element;
+      if (dejaVus[cle]) { return Promise.resolve(false); }
+      dejaVus[cle] = true;
+    }
+    var contexte = dansGrist() ? "Grist" : "Public";
+    if (!memoReglages) { memoReglages = lireReglages(opts); }
+    return memoReglages.then(function (r) {
+      if (!r || !detailActif(r, outil) || (contexte === "Grist" && !r.grist)) { return false; }
+      return Promise.resolve(nomPage(opts)).then(function (page) {
+        return fetch(r.base + "/tables/" + TABLE + "/records", {
+          method: "POST", keepalive: true,
+          headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+          body: JSON.stringify({ records: [{ fields: { Outil: outil, Page: page, Contexte: contexte, Action: action, Element: element } }] })
+        }).then(function (rep) { return rep.ok; });
+      });
+    }).catch(function () { return false; });
+  }
+
   // Démarrage automatique : une fois la page chargée, sauf si l'outil s'en charge (VisitesLab.automatique(false)).
   function auto() {
     setTimeout(function () { if (!autoCoupe && !demande) { demarrer({}); } }, 50);
@@ -227,6 +271,7 @@
     opts = opts || {};
     var id = "vl" + (++compteurUi);
     var outil = opts.outil || outilParDefaut();
+    var compteDesElements = opts.detail === true;
     if (!document.getElementById("vl-style")) { var st = document.createElement("style"); st.id = "vl-style"; st.textContent = STYLE; document.head.appendChild(st); }
     var etat = { periode: "30j", page: "outil", contexte: "" };
     zone.innerHTML = "<div class=\"cl-panneau vl-stats\" id=\"" + id + "\"><p class=\"fr-text--sm\">Chargement des statistiques…</p></div>";
@@ -285,6 +330,8 @@
       actions.push(["AddColumn", TABLE, "Outil", { type: "Text", label: "Outil" }]);
       actions.push(["AddColumn", TABLE, "Page", { type: "Text", label: "Page" }]);
       actions.push(["AddColumn", TABLE, "Contexte", { type: "Choice", label: "Contexte", widgetOptions: JSON.stringify({ choices: ["Public", "Grist"] }) }]);
+      actions.push(["AddColumn", TABLE, "Action", { type: "Choice", label: "Action", widgetOptions: JSON.stringify({ choices: ACTIONS }), description: "Vide pour l'affichage d'une page ; sinon l'action comptée sur un élément (détail facultatif)." }]);
+      actions.push(["AddColumn", TABLE, "Element", { type: "Text", label: "Element", description: "Élément concerné par l'action (titre de la ressource, de la proposition…)." }]);
       await G.applyUserActions(actions);
       // Formulaire publié sur sa propre page : seules les colonnes Outil, Page et Contexte en font partie.
       var v = (await G.applyUserActions([["CreateViewSection", tableRef, 0, "form", null, null]])).retValues[0];
@@ -311,7 +358,38 @@
         ]);
       } catch (e) { /* publication à faire dans Grist (bouton « Publier » de la page) */ }
       // Colonne des réglages, ajoutée après le formulaire : elle n'en fait pas partie.
-      await G.applyUserActions([["AddColumn", TABLE, COL_CONFIG, { type: "Text", label: COL_CONFIG, description: JSON.stringify({ grist: true }) }]]);
+      await G.applyUserActions([["AddColumn", TABLE, COL_CONFIG, { type: "Text", label: COL_CONFIG, description: JSON.stringify({ grist: true, detailPret: true }) }]]);
+    }
+
+    // Documents créés avant le détail : ajoute les colonnes Action et Element à la table et au formulaire publié, sans rien changer d'autre.
+    async function ajouterDetail(m) {
+      var G2 = G;
+      var colsT = lignes(await G2.fetchTable("_grist_Tables_column")).filter(function (c) { return c.parentId === m.table.id; });
+      var ajout = [];
+      if (!colsT.some(function (c) { return c.colId === "Action"; })) { ajout.push(["AddColumn", TABLE, "Action", { type: "Choice", label: "Action", widgetOptions: JSON.stringify({ choices: ACTIONS }), description: "Vide pour l'affichage d'une page ; sinon l'action comptée sur un élément (détail facultatif)." }]); }
+      if (!colsT.some(function (c) { return c.colId === "Element"; })) { ajout.push(["AddColumn", TABLE, "Element", { type: "Text", label: "Element", description: "Élément concerné par l'action (titre de la ressource, de la proposition…)." }]); }
+      if (ajout.length) { await G2.applyUserActions(ajout); }
+      if (m.form) {
+        colsT = lignes(await G2.fetchTable("_grist_Tables_column")).filter(function (c) { return c.parentId === m.table.id; });
+        var champs = lignes(await G2.fetchTable("_grist_Views_section_field")).filter(function (f) { return f.parentId === m.form.id; });
+        var cree = [];
+        ["Action", "Element"].forEach(function (nom) {
+          var c = colsT.filter(function (x) { return x.colId === nom; })[0];
+          if (c && !champs.some(function (f) { return f.colRef === c.id; })) { cree.push(["AddRecord", "_grist_Views_section_field", null, { parentId: m.form.id, colRef: c.id, parentPos: 100 + cree.length }]); }
+        });
+        if (cree.length) { await G2.applyUserActions(cree); }
+        champs = lignes(await G2.fetchTable("_grist_Views_section_field")).filter(function (f) { return f.parentId === m.form.id; });
+        var voulus = ["Outil", "Page", "Contexte", "Action", "Element"];
+        var ids = [];
+        voulus.forEach(function (nom) {
+          var c = colsT.filter(function (x) { return x.colId === nom; })[0];
+          var f = c && champs.filter(function (x) { return x.colRef === c.id; })[0];
+          if (f) { ids.push(f.id); }
+        });
+        await G2.applyUserActions([["UpdateRecord", "_grist_Views_section", m.form.id, { layoutSpec: JSON.stringify(misePageFormulaire(ids)) }]]);
+      }
+      var cfg = Object.assign({}, m.config, { detailPret: true, detail: Object.assign({}, m.config.detail, (function () { var o = {}; o[outil] = true; return o; })()) });
+      await G2.applyUserActions([["ModifyColumn", TABLE, COL_CONFIG, { description: JSON.stringify(cfg) }]]);
     }
 
     function uid() { return "v" + Math.random().toString(36).slice(2, 12); }
@@ -354,11 +432,45 @@
       } catch (e) { res.innerHTML = message("error", "Vérification impossible : " + esc(e.message || e)); }
     }
 
+    function enregistrerDetail(m, oui) {
+      var d = Object.assign({}, m.config.detail); d[outil] = oui;
+      var cfg = Object.assign({}, m.config, { detail: d });
+      G.applyUserActions([["ModifyColumn", TABLE, COL_CONFIG, { description: JSON.stringify(cfg) }]]).then(function () { m.config = cfg; dessiner(); },
+        function (er) { document.getElementById(id + "-res").innerHTML = message("error", "Réglage non enregistré : " + esc(er.message || er)); });
+    }
+    // Tableau « par élément » : une ligne par ressource, proposition ou page, avec ses consultations, téléchargements et clics.
+    function blocDetail(m, actif, parElement) {
+      if (!compteDesElements || !m.config.detailPret || !actif) { return ""; }
+      var cles = Object.keys(parElement).sort(function (a, b) { var x = parElement[a], y = parElement[b]; return (y.c + y.t + y.l) - (x.c + x.t + x.l) || (y.c - x.c) || a.localeCompare(b); });
+      return "<h3 class=\"fr-h6 fr-mt-3w\">Par élément</h3>" +
+        (cles.length ? "<div class=\"fr-table fr-table--sm\"><table><thead><tr><th scope=\"col\">Élément</th><th scope=\"col\">Consultations</th><th scope=\"col\">Téléchargements</th><th scope=\"col\">Clics sur un lien</th></tr></thead><tbody>" +
+          cles.map(function (k) { var e = parElement[k]; return "<tr><td>" + esc(k) + "</td><td>" + e.c + "</td><td>" + e.t + "</td><td>" + e.l + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+          "<p class=\"fr-text--sm\">Une consultation compte une fois par chargement de la page. Le téléchargement et le clic sur un lien comptent à chaque fois.</p>"
+          : "<p class=\"fr-text--sm\">Aucune action comptée sur la période.</p>");
+    }
+    function blocReglageDetail(m, actif) {
+      if (!compteDesElements) { return ""; }
+      if (!m.config.detailPret) {
+        return "<div class=\"fr-callout fr-mb-2w\"><p class=\"fr-callout__text\">Le détail par élément compte, en plus des pages, les consultations, les téléchargements et les clics sur un lien, sans rien d'identifiant. " +
+          "Il ajoute deux colonnes (Action, Element) à la table Visites et au formulaire des visites. Aucune donnée existante n'est modifiée.</p>" +
+          "<button type=\"button\" class=\"fr-btn fr-btn--secondary fr-btn--sm\" id=\"" + id + "-detail-ajout\">Activer le suivi détaillé</button></div>";
+      }
+      return "<div class=\"fr-checkbox-group fr-mb-2w\"><input type=\"checkbox\" id=\"" + id + "-detail\"" + (actif ? " checked" : "") + ">" +
+        "<label class=\"fr-label\" for=\"" + id + "-detail\">Compter le détail par élément pour cet outil<span class=\"fr-hint-text\">Consultations, téléchargements et clics sur un lien, élément par élément. Décoché : seules les pages sont comptées.</span></label></div>";
+    }
+
     // 3. Statistiques.
     async function etapeStats(m) {
       var t = lignes(await G.fetchTable(TABLE));
-      var toutes = t.filter(function (r) { return typeof r.Moment === "number" && r.Moment > 0; })
-        .map(function (r) { return { id: r.id, d: new Date(r.Moment * 1000), outil: r.Outil || "", page: r.Page || "", contexte: r.Contexte || "" }; });
+      var tout = t.filter(function (r) { return typeof r.Moment === "number" && r.Moment > 0; })
+        .map(function (r) { return { id: r.id, d: new Date(r.Moment * 1000), outil: r.Outil || "", page: r.Page || "", contexte: r.Contexte || "", action: r.Action || "", element: r.Element || "" }; });
+      var toutes = tout.filter(function (v) { return !v.action; });  // affichages de pages
+      var evts = tout.filter(function (v) { return v.action; });     // détail par élément
+      var ptDe = debutPeriode(etat.periode);
+      var evChoisis = evts.filter(function (v) { return v.outil === outil && v.d >= ptDe && (!etat.contexte || v.contexte === etat.contexte); });
+      var parElement = {};
+      evChoisis.forEach(function (v) { var e = parElement[v.element] = parElement[v.element] || { c: 0, t: 0, l: 0 }; if (v.action === "Consultation") { e.c++; } else if (v.action === "Téléchargement") { e.t++; } else { e.l++; } });
+      var actif = detailActif({ detailPret: m.config.detailPret === true, detail: m.config.detail || {} }, outil);
       var pagesOutil = {};
       toutes.forEach(function (v) { if (v.outil === outil) { pagesOutil[v.page] = (pagesOutil[v.page] || 0) + 1; } });
       var toutesPages = {};
@@ -380,7 +492,7 @@
       var parPage = {};
       choisies.forEach(function (v) { var k = v.outil + " › " + v.page; parPage[k] = parPage[k] || { n: 0, pub: 0, grist: 0 }; parPage[k].n++; if (v.contexte === "Grist") { parPage[k].grist++; } else { parPage[k].pub++; } });
       var unite = etat.periode === "12m" ? "par mois" : "par jour";
-      var vieilles = toutes.filter(function (v) { return v.d < new Date(Date.now() - 395 * JOUR); }).length;
+      var vieilles = tout.filter(function (v) { return v.d < new Date(Date.now() - 395 * JOUR); }).length;
       var opt = function (v, l, s) { return "<option value=\"" + esc(v) + "\"" + (s === v ? " selected" : "") + ">" + esc(l) + "</option>"; };
 
       racine.innerHTML =
@@ -404,10 +516,12 @@
         (Object.keys(parPage).length ? "<div class=\"fr-table fr-table--sm\"><table><thead><tr><th scope=\"col\">Outil › page</th><th scope=\"col\">Visites</th><th scope=\"col\">Publiques</th><th scope=\"col\">Dans Grist</th></tr></thead><tbody>" +
           Object.keys(parPage).sort(function (a, b) { return parPage[b].n - parPage[a].n; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + parPage[k].n + "</td><td>" + parPage[k].pub + "</td><td>" + parPage[k].grist + "</td></tr>"; }).join("") +
           "</tbody></table></div>" : "<p class=\"fr-text--sm\">Aucune visite sur la période.</p>") +
+        blocDetail(m, actif, parElement) +
         (outil === "grist-questionnaire" ? "<p class=\"fr-text--sm\">Questionnaire publié : enregistrez-le une fois après l'activation du compteur, pour que sa page publique compte ses visites.</p>" : "") +
         "<h3 class=\"fr-h6 fr-mt-3w\">Réglages du compteur</h3>" +
         "<div class=\"fr-checkbox-group fr-mb-2w\"><input type=\"checkbox\" id=\"" + id + "-grist\"" + (m.config.grist !== false ? " checked" : "") + ">" +
         "<label class=\"fr-label\" for=\"" + id + "-grist\">Compter aussi les vues dans Grist<span class=\"fr-hint-text\">Décoché : seules les pages publiques sont comptées.</span></label></div>" +
+        blocReglageDetail(m, actif) +
         "<p class=\"fr-text--sm\">Ne sont pas comptés : les robots qui se déclarent, les navigateurs pilotés par un programme, les pages jamais affichées à l'écran et celles restées moins de 3 secondes sans aucune action. Le compteur sert d'indicateur : une personne qui revient trois fois compte trois fois.</p>" +
         "<ul class=\"fr-btns-group fr-btns-group--inline-sm\"><li><button type=\"button\" class=\"fr-btn fr-btn--secondary\" id=\"" + id + "-maj\">Actualiser</button></li>" +
         "<li><button type=\"button\" class=\"fr-btn fr-btn--tertiary\" id=\"" + id + "-purge\"" + (vieilles ? "" : " disabled") + ">Effacer les visites de plus de 13 mois (" + vieilles + ")</button></li>" +
@@ -424,8 +538,15 @@
         G.applyUserActions([["ModifyColumn", TABLE, COL_CONFIG, { description: JSON.stringify(cfg) }]]).then(function () { m.config = cfg; },
           function (er) { document.getElementById(id + "-res").innerHTML = message("error", "Réglage non enregistré : " + esc(er.message || er)); });
       });
+      var bd = document.getElementById(id + "-detail");
+      if (bd) { bd.addEventListener("change", function (e) { enregistrerDetail(m, e.target.checked); }); }
+      var ba = document.getElementById(id + "-detail-ajout");
+      if (ba) { ba.addEventListener("click", function () {
+        ba.disabled = true;
+        ajouterDetail(m).then(dessiner, function (er) { ba.disabled = false; document.getElementById(id + "-res").innerHTML = message("error", "Ajout impossible : " + esc(er.message || er) + ". Il faut être propriétaire du document."); });
+      }); }
       document.getElementById(id + "-purge").addEventListener("click", function () {
-        var anciens = toutes.filter(function (v) { return v.d < new Date(Date.now() - 395 * JOUR); }).map(function (v) { return v.id; });
+        var anciens = tout.filter(function (v) { return v.d < new Date(Date.now() - 395 * JOUR); }).map(function (v) { return v.id; });
         if (!anciens.length) { return; }
         G.applyUserActions([["BulkRemoveRecord", TABLE, anciens]]).then(dessiner, function (er) { document.getElementById(id + "-res").innerHTML = message("error", esc(er.message || er)); });
       });
@@ -437,11 +558,12 @@
 
   global.VisitesLab = {
     demarrer: demarrer,
+    evenement: evenement,
     automatique: function (oui) { autoCoupe = !oui; },
     lireReglages: lireReglages,
     monterStatistiques: monterStatistiques,
     analyserLien: analyserLien,
     estRobot: estRobot,
-    TABLE: TABLE, COL_CONFIG: COL_CONFIG
+    TABLE: TABLE, COL_CONFIG: COL_CONFIG, ACTIONS: ACTIONS, DETAIL_DEFAUT: DETAIL_DEFAUT, detailActif: detailActif
   };
 })(window);
