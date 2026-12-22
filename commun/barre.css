@@ -35,4 +35,8 @@ a[href="#/reglages"], a[href="#reglages"], li:has(> a[href="#/reglages"]), #gc-r
 @media (max-width: 600px) {
   .cl-onglets { order: 3; flex: 1 0 100%; overflow-x: auto; justify-content: flex-start; }
   .cl-actions { flex: 1 1 auto; min-width: 0; }
+  /* Les sous-rubriques viennent après les onglets, et défilent dans leur ligne. */
+  .cl-sous { order: 4; max-width: 100%; overflow-x: auto; justify-content: flex-start; }
 }
+.cl-sous .fr-segmented { max-width: none; }
+@media (max-width: 600px) { .cl-sous .fr-segmented__elements { flex-wrap: nowrap; } .cl-sous label { white-space: nowrap; } }

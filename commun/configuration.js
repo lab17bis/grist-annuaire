@@ -167,6 +167,7 @@
 
     conteneur.classList.add("cl-config");
     conteneur.innerHTML =
+      "<p role=\"heading\" aria-level=\"1\" class=\"fr-sr-only\" id=\"" + id + "-titre\"></p>" +
       "<div class=\"cl-message\" id=\"" + id + "-message\" aria-live=\"polite\"></div>" +
       sections.map(function (o) { return "<section class=\"cl-section\" id=\"" + id + "-p-" + o + "\" data-cl-section=\"" + o + "\"" + (o === actif ? "" : " hidden") + "></section>"; }).join("");
     // La barre est le premier élément de l'écran.
@@ -259,6 +260,15 @@
       try { global.scrollTo(0, 0); } catch (e) { /* sans effet */ }
     }
 
+    function nomRubrique(i) {
+      var n = "";
+      barreOnglets.forEach(function (o) {
+        if (o.id === i) { n = o.libelle; }
+        (o.sous || []).forEach(function (x) { if (x.id === i) { n = o.libelle + " : " + x.libelle; } });
+      });
+      return n || "Réglages";
+    }
+
     function afficher(i) {
       i = normal(i);
       if (enPage) { if (i === "apercu") { return; } versEditeur(i); return; }
@@ -266,7 +276,14 @@
       actif = i;
       barre.choisir(i);
       if (i !== "apercu") { restituerVue(); }
-      sections.forEach(function (o) { zone(o).hidden = o !== i; });
+      sections.forEach(function (o) {
+        zone(o).hidden = o !== i;
+        // Rubrique ouverte : zone principale de la page. L'aperçu contient déjà la sienne.
+        if (o === i && i !== "apercu") { zone(o).setAttribute("role", "main"); } else { zone(o).removeAttribute("role"); }
+      });
+      var titre = document.getElementById(id + "-titre");
+      titre.hidden = i === "apercu";
+      titre.textContent = nomRubrique(i) + " - " + (opt.nom || "Widget");
       if (i === "apercu") { rendreApercu(); }
       if (i === "publication" && opt.publication && opt.publication.publier) { resultatPublier(zone("publication"), opt.publication.publier, id); }
       if (i === "statistiques") {
@@ -317,6 +334,10 @@
       var c = ev.target.closest("[data-cl-copier]");
       if (c) { var champ = document.getElementById(c.getAttribute("data-cl-copier")); if (champ) { copier(champ.value, c); } }
     });
+
+    // Fermer ou recharger la page avec des réglages non enregistrés : le navigateur demande confirmation.
+    // (Changer de page dans Grist retire le widget sans prévenir : aucun widget ne peut l'empêcher.)
+    global.addEventListener("beforeunload", function (ev) { if (modif) { ev.preventDefault(); ev.returnValue = ""; } });
 
     if (opt.modifieInitial) { modifie(true); }
     BL.pageUsage(false);

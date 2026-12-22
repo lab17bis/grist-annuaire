@@ -112,6 +112,12 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 - La recherche et les filtres se font dans le navigateur : au-delà de quelques milliers de personnes, l'affichage ralentit.
 - Aucun audit RGAA n'a été mené.
 
+## Version stable et version d'essai
+
+L'adresse `…/v1/` est la version stable : c'est la seule à utiliser dans un document en service. L'adresse sans numéro suit la version en cours et sert à essayer les nouveautés.
+
+Pour publier une nouvelle version stable : essayez d'abord à l'adresse sans numéro, puis lancez `sh outils/publier-version.sh 1` (ou `2` pour une version qui change les tables). Le script contrôle les pages, copie la version, pose une étiquette et publie. En cas de problème, `sh outils/revenir-version.sh <étiquette>` remet la version stable dans un état antérieur.
+
 ## Licence
 
 MIT. Le Système de design de l'État est soumis à ses propres conditions d'utilisation.
