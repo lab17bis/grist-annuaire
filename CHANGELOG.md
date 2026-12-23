@@ -2,7 +2,7 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
-## En essai (adresse sans numéro, pas encore dans v1)
+## 2026-12-23
 
 - Les personnes qui ne sont pas propriétaires ne voient plus d'avertissement à tort (document à mettre à jour, colonnes manquantes, règles à installer) : Grist leur masque ces informations, le widget ne peut pas conclure.
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
