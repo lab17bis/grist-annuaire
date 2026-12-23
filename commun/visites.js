@@ -153,7 +153,7 @@
 
   function nomPage(opts) {
     if (opts.page) { return String(opts.page).slice(0, 200); }
-    var t = (global.document.title || "").trim();
+    var t = (global.ErgoLab ? global.ErgoLab.titreService() : global.document.title || "").trim();
     var table = publicActif() ? global.GristPublic.table : "";
     return Promise.resolve(table ? table : (dansGrist() && global.grist.selectedTable && global.grist.selectedTable.getTableId ? global.grist.selectedTable.getTableId().catch(function () { return ""; }) : ""))
       .then(function (tb) { return (t + (tb && t.indexOf(tb) < 0 ? " · " + tb : "")).slice(0, 200) || "Page"; });

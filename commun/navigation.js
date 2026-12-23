@@ -100,5 +100,22 @@
     if (document.body) { suivre(); } else { document.addEventListener("DOMContentLoaded", suivre); }
   }
 
-  global.NavLab = { nav: nav, onglets: onglets, panneau: panneau };
+  // Pagination du DSFR. page : à partir de 0 ; chaque bouton porte data-page (la page à ouvrir).
+  function pagination(page, pages) {
+    if (pages < 2) { return ""; }
+    function b(n, texte, classe, titre, eteint) {
+      return "<li><button type=\"button\" class=\"fr-pagination__link" + (classe ? " fr-pagination__link--" + classe : "") + "\"" + (n === page && !classe ? " aria-current=\"page\"" : "") + (eteint ? " disabled" : " data-page=\"" + n + "\"") + (titre ? " title=\"" + titre + "\"" : "") + ">" + texte + "</button></li>";
+    }
+    var l = [];
+    for (var i = 0; i < pages; i++) { if (i === 0 || i === pages - 1 || Math.abs(i - page) < 2 || pages < 6) { l.push(i); } }
+    var h = "<nav role=\"navigation\" class=\"fr-pagination lab-pagination\" aria-label=\"Pagination\"><ul class=\"fr-pagination__list\">" +
+      b(0, "Première page", "first", "", page === 0) + b(page - 1, "Page précédente", "prev fr-pagination__link--lg-label", "", page === 0);
+    l.forEach(function (n, k) {
+      if (k && n - l[k - 1] > 1) { h += "<li><span class=\"fr-pagination__link\">…</span></li>"; }
+      h += b(n, String(n + 1), "", "Page " + (n + 1) + " sur " + pages);
+    });
+    return h + b(page + 1, "Page suivante", "next fr-pagination__link--lg-label", "", page === pages - 1) + b(pages - 1, "Dernière page", "last", "", page === pages - 1) + "</ul></nav>";
+  }
+
+  global.NavLab = { nav: nav, onglets: onglets, panneau: panneau, pagination: pagination };
 })(typeof window !== "undefined" ? window : globalThis);

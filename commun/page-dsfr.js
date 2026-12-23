@@ -252,7 +252,7 @@
       p.texte ? el("div", { class: "fr-footer__content" }, [el("p", { class: "fr-footer__content-desc" }, lignes(p.texte))]) : null
     ]) : null;
     // Mention de l'auteur des widgets : toujours présente, discrète, non réglable.
-    var credit = el("p", { class: "pd-credit", text: CREDIT });
+    var credit = el("div", { class: "pd-bas" }, [el("p", { class: "pd-credit", text: CREDIT })]);
     var bas = (liens.length || p.mention) ? el("div", { class: "fr-footer__bottom" }, [
       el("ul", { class: "fr-footer__bottom-list" }, liens),
       p.mention ? el("div", { class: "fr-footer__bottom-copy" }, [el("p", {}, lignes(p.mention))]) : null,
@@ -265,6 +265,12 @@
     ]);
   }
 
+  // Choix du thème clair ou sombre, sur la dernière ligne du pied de page.
+  function choixTheme(f) {
+    var bas = f.querySelector(".pd-bas");
+    if (global.ThemeLab && bas) { bas.appendChild(global.ThemeLab.selecteur()); }
+  }
+
   function appliquer(pageBrute, options) {
     options = options || {};
     var page = fusion(pageBrute);
@@ -275,9 +281,10 @@
     }
     if (options.pied) {
       if (options.pied.id === "pied") {
-        Array.prototype.forEach.call(document.querySelectorAll(".pd-credit--seul"), function (n) { n.remove(); });
+        Array.prototype.forEach.call(document.querySelectorAll(".pd-bas--seul"), function (n) { n.remove(); });
       }
       var f = pied(page);
+      choixTheme(f);
       options.pied.replaceWith(f);
       options.pied = f;
     }
@@ -322,7 +329,10 @@
     if (/[?&#]integre=1(\b|$)/.test(location.search + location.hash)) { return; }
     if (document.querySelector(".pd-credit")) { return; }
     var place = document.getElementById("pied");
-    if (place) { place.appendChild(el("p", { class: "pd-credit pd-credit--seul", text: CREDIT })); }
+    if (!place) { return; }
+    var seul = el("div", { class: "pd-bas pd-bas--seul" }, [el("p", { class: "pd-credit", text: CREDIT })]);
+    place.appendChild(seul);
+    if (global.ThemeLab) { seul.appendChild(global.ThemeLab.selecteur()); }
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", creditSeul); } else { creditSeul(); }
 

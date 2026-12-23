@@ -100,7 +100,9 @@
       fermer(z, true);
       if (!f) { return; }
       var r;
-      try { r = Promise.resolve(f()); } catch (e) { r = Promise.reject(e); }
+      // Une image est toujours faite sur fond clair, même si la personne lit en thème sombre.
+      var image = b.getAttribute("data-lab-export-action") === "png" && window.ThemeLab;
+      try { r = image ? window.ThemeLab.enClair(f) : Promise.resolve(f()); } catch (e) { r = Promise.reject(e); }
       r.then(function (m) { dire(id, m); }, function (e) { dire(id, (e && e.message) || "Export impossible."); });
     });
     document.addEventListener("keydown", function (ev) {

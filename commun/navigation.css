@@ -34,3 +34,12 @@ details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse
 details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) > :not(summary) { margin-left: 1rem; margin-right: 1rem; }
 @media (prefers-reduced-motion: reduce) { details > summary::after { transition: none !important; } }
 details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) + :is(p, .fr-input-group, .fr-select-group) { margin-top: 1.5rem; }
+
+/* Titre d'écran qui reçoit le focus après un changement d'écran : annoncé, sans cadre (rien à actionner). */
+.lab-titre:focus { outline: none; }
+/* Fenêtre modale portée par <dialog> : elle couvre tout l'écran, les marges du navigateur sont annulées. */
+dialog.fr-modal { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
+/* Pagination : liens ou boutons, même aspect. */
+.lab-pagination { margin: 1.5rem 0; }
+.lab-pagination .fr-pagination__link { cursor: pointer; }
+@media (max-width: 36em) { .lab-pagination .fr-pagination__link { margin-left: .125rem; margin-right: .125rem; } }

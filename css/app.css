@@ -23,7 +23,10 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .an-table table { width: 100%; }
 .an-table td, .an-table th { vertical-align: top; }
 .an-table a { word-break: break-word; }
-.an-pagination { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
+.an-resultat:focus { outline: none; }
+.an-suppression { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-default-grey); }
+.an-suppression .fr-btn { margin-left: -.75rem; }
+.an-suppression p { margin: .25rem 0 0; }
 
 .an-fiche { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 2rem; }
 @media (max-width: 62em) { .an-fiche { grid-template-columns: 1fr; } }
@@ -58,11 +61,9 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 
 .an-pied { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-top: .75rem; padding-bottom: .75rem; border-top: 1px solid var(--border-default-grey); font-size: .875rem; }
 .an-pied__liens { display: flex; align-items: center; gap: 1rem; }
-.an-pied__theme { display: flex; align-items: center; gap: .5rem; }
-.an-pied__theme .fr-label, .an-pied__theme .fr-select { margin: 0; width: auto; }
 
 @media print {
-  .an-ecran, .an-nav, #entete, #pied, .an-pied, .an-recherche, .an-filtres, .an-pagination { display: none !important; }
+  .an-ecran, .an-nav, #entete, #pied, .an-pied, .an-recherche, .an-filtres, .lab-pagination, .an-suppression { display: none !important; }
 }
 
 /* Champs d'une même rangée : libellés, cadres et messages d'erreur sur les mêmes lignes, quelle que soit la longueur

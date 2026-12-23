@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: erreurs.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.an-table')
     verifier('liste : 50 lignes par page', pg.locator('.an-table tbody tr').count() == 50)
-    verifier('pagination', pg.locator('.an-pagination').count() == 1 and 'Page 1 sur 2' in pg.locator('.an-pagination').inner_text())
+    verifier('pagination', pg.locator('.fr-pagination').count() == 1 and pg.locator('.fr-pagination [aria-current=page]').inner_text().strip() == '1' and pg.locator('.fr-pagination [title="Page 2 sur 2"]').count() == 1)
     pg.get_by_role('button', name='Page suivante').click()
     verifier('page 2', pg.locator('.an-table tbody tr').count() == 14)
     # Recherche sans accents ni majuscules, focus gardé
