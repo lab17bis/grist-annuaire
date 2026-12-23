@@ -144,10 +144,23 @@
     else if (region.textContent && !l.some(function (t) { return region.textContent.indexOf(t) >= 0; })) { region.textContent = ""; } // message disparu de l'écran
   }
 
+  // Tableau plus large que l'écran, sans lien ni bouton dedans : il doit pouvoir défiler au clavier (Safari ne le permet pas seul).
+  function defilables() {
+    Array.prototype.forEach.call(doc.querySelectorAll(".fr-table__container, .sp-defile"), function (e) {
+      if (e.scrollWidth > e.clientWidth + 1 && !e.querySelector("a[href], button, input, select, textarea")) {
+        if (!e.hasAttribute("tabindex")) {
+          e.setAttribute("tabindex", "0"); e.setAttribute("role", "region");
+          var c = e.querySelector("caption"); e.setAttribute("aria-label", (c && c.textContent.trim()) || "Tableau, à faire défiler");
+        }
+      }
+    });
+  }
+
   var prevu = false;
   function apres() {
     prevu = false;
     annoncer();
+    defilables();
     var t = h1(), texte = t ? t.textContent.replace(/\s+/g, " ").trim() : null, change = texte !== null && titreEcran !== null && texte !== titreEcran;
     if (texte !== null) { titreEcran = texte; }
     titrer(texte);

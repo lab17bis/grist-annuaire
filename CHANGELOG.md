@@ -4,6 +4,8 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Les personnes qui ne sont pas propriétaires ne voient plus d'avertissement à tort (document à mettre à jour, colonnes manquantes, règles à installer) : Grist leur masque ces informations, le widget ne peut pas conclure.
+- Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
 - Pagination du DSFR et barre de recherche avec bouton.
 - Suppression d'une fiche isolée en bas de page ; les deux choix d'un doublon ont le même poids.
 - Export, impression et copie des adresses réservés aux gestionnaires de l'annuaire et aux propriétaires (réglage pour les ouvrir). Ce garde-fou de l'outil ne remplace pas les règles d'accès du document.

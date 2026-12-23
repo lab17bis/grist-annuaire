@@ -140,6 +140,8 @@
   }
   function colonnesManquantes() {
     var m = [];
+    // Colonnes que la personne n'a pas le droit de lire : Grist en masque le nom, on ne peut pas dire ce qui manque.
+    if ((meta.colonnes || []).some(function (c) { return !c.colId; })) return m;
     if (!table('Structures')) m.push('table Structures');
     ['Fonction', 'Archive', 'Archive_le', 'Fusionne_dans', 'Gestion_annuaire', 'Cree_par'].forEach(function (c) { if (!aCol('Personnes', c)) m.push('Personnes.' + c); });
     if (!colCourriel() && !aCol('Personnes', 'Email')) m.push('Personnes.Email');
