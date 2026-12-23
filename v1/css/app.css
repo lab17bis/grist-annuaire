@@ -7,7 +7,6 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .an-evitement { position: absolute; left: -999px; }
 .an-evitement:focus { left: 1rem; top: .5rem; z-index: 10; background: var(--background-default-grey); }
 
-.an-nav { margin-bottom: 1rem; }
 .an-titre-ligne { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
 .an-titre-ligne h1 { margin-bottom: .25rem; }
 .an-compte { color: var(--text-mention-grey); font-weight: 400; }
@@ -24,7 +23,10 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 .an-table table { width: 100%; }
 .an-table td, .an-table th { vertical-align: top; }
 .an-table a { word-break: break-word; }
-.an-pagination { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
+.an-resultat:focus { outline: none; }
+.an-suppression { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-default-grey); }
+.an-suppression .fr-btn { margin-left: -.75rem; }
+.an-suppression p { margin: .25rem 0 0; }
 
 .an-fiche { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 2rem; }
 @media (max-width: 62em) { .an-fiche { grid-template-columns: 1fr; } }
@@ -59,9 +61,19 @@ body { background: var(--background-default-grey); color: var(--text-default-gre
 
 .an-pied { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-top: .75rem; padding-bottom: .75rem; border-top: 1px solid var(--border-default-grey); font-size: .875rem; }
 .an-pied__liens { display: flex; align-items: center; gap: 1rem; }
-.an-pied__theme { display: flex; align-items: center; gap: .5rem; }
-.an-pied__theme .fr-label, .an-pied__theme .fr-select { margin: 0; width: auto; }
 
 @media print {
-  .an-ecran, .an-nav, #entete, #pied, .an-pied, .an-recherche, .an-filtres, .an-pagination { display: none !important; }
+  .an-ecran, .an-nav, #entete, #pied, .an-pied, .an-recherche, .an-filtres, .lab-pagination, .an-suppression { display: none !important; }
 }
+
+/* Champs d'une même rangée : libellés, cadres et messages d'erreur sur les mêmes lignes, quelle que soit la longueur
+   des aides. La classe est doublée pour passer devant les marges du DSFR. */
+.an-grille.an-grille > * { margin-top: 0; margin-bottom: 1.5rem; }
+@supports (grid-template-rows: subgrid) {
+  .an-grille { row-gap: 0; align-items: stretch; }
+  .an-grille > * { grid-row: span 3; }
+  .an-grille > .fr-input-group, .an-grille > .fr-select-group, .an-grille > .fr-upload-group { display: grid; grid-template-rows: subgrid; row-gap: 0; }
+  .an-grille > .fr-input-group > .fr-label, .an-grille > .fr-select-group > .fr-label, .an-grille > .fr-upload-group > .fr-label { align-self: end; }
+}
+.an-grille.an-grille { margin-bottom: 0; }
+.an-grille.an-grille:last-child { margin-bottom: -1.5rem; }

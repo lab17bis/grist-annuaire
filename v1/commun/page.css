@@ -24,9 +24,12 @@
 }
 
 /* Mention de l'auteur des widgets */
+.pd-bas { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; margin-top: .5rem; }
+.pd-theme { display: flex; align-items: center; gap: .5rem; font-size: .75rem; }
+.pd-theme .fr-label { margin: 0; font-size: .75rem; line-height: 1.25rem; color: var(--text-mention-grey); }
+.pd-theme .fr-select { width: auto; margin: 0; padding: .25rem 2.25rem .25rem .75rem; font-size: .75rem; line-height: 1.25rem; min-height: 2rem; }
 .pd-credit {
-  flex-basis: 100%;
-  margin: .5rem 0 0;
+  margin: 0;
   font-size: .75rem;
   line-height: 1.25rem;
   color: var(--text-mention-grey);
@@ -35,9 +38,9 @@
   margin-top: 1rem;
   padding: .5rem 1.5rem;
 }
-.pd-pied--credit .pd-credit { margin: 0; }
-.pd-credit--seul { margin: 0; padding: .5rem 1.5rem; }
-@media print { .pd-credit { color: #000; } }
+.pd-pied--credit .pd-bas { margin: 0; }
+.pd-bas--seul { margin: 0; padding: .5rem 1.5rem; }
+@media print { .pd-credit { color: #000; } .pd-theme { display: none; } }
 
 /* Formulaire de réglage */
 .pe-section {
@@ -82,3 +85,9 @@
 }
 
 .pd-pied-sans-marque .fr-footer__content { flex-basis: 100%; max-width: 100%; margin-left: 0; }
+
+/* Déclaration d'accessibilité : elle prend la place du contenu, entre l'en-tête et le pied de page. */
+.pd-voir-declaration > *:not(.pd-entete, .pd-pied, .pd-declaration, script, style) { display: none !important; }
+.pd-declaration > p, .pd-declaration > ul { max-width: 50rem; }
+.pd-declaration h1:focus { outline: none; }
+.pe-declaration h2 { margin-top: 1rem; }

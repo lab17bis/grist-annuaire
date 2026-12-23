@@ -72,7 +72,32 @@
     page.pied.logos = page.pied.logos || [];
     page.pied.liens = page.pied.liens || [];
     if (page.pied.accessibilite === undefined) { page.pied.accessibilite = "non conforme"; }
+    page.pied.obligatoires = page.pied.obligatoires || {};
+    page.pied.declaration = page.pied.declaration || { mode: "ici" };
     if (page.marque === undefined) { page.marque = P.DEFAUT.marque; }
+
+    function accessibilite() {
+      var d = page.pied.declaration, ici = d.mode !== "lien";
+      var h = "<h4 class=\"fr-text--md fr-text--bold fr-mt-4w fr-mb-1w\">Accessibilité</h4>" +
+        choix(id + "-pa", "État de conformité (mention obligatoire pour un site public)", page.pied.accessibilite, [
+          ["non conforme", "Non conforme"], ["partiellement conforme", "Partiellement conforme"], ["totalement conforme", "Totalement conforme"], ["", "Ne pas afficher la mention"]
+        ], "pied.accessibilite");
+      if (!page.pied.accessibilite) { return h; }
+      h += "<fieldset class=\"fr-fieldset\"><legend class=\"fr-fieldset__legend fr-fieldset__legend--regular\">Déclaration d'accessibilité</legend>" +
+        [["ici", "La rédiger ici, avec le modèle officiel"], ["lien", "Renvoyer vers une page existante"]].map(function (o) {
+          return "<div class=\"fr-fieldset__element\"><div class=\"fr-radio-group fr-radio-group--sm\"><input type=\"radio\" id=\"" + id + "-pd-" + o[0] + "\" name=\"" + id + "-pd\" value=\"" + o[0] + "\" data-pe=\"pied.declaration.mode\"" + ((o[0] === "ici") === ici ? " checked" : "") + "><label class=\"fr-label\" for=\"" + id + "-pd-" + o[0] + "\">" + esc(o[1]) + "</label></div></div>";
+        }).join("") + "</fieldset>";
+      if (!ici) { return h + champ(id + "-pd-l", "Adresse de la déclaration", d.lien || "", { chemin: "pied.declaration.lien", type: "url", aide: "https://…" }); }
+      return h + champ(id + "-pd-n", "Nom de l'administration", d.administration || "", { chemin: "pied.declaration.administration" }) +
+        champ(id + "-pd-c", "Contact pour signaler un problème", d.contact || "", { chemin: "pied.declaration.contact", aide: "Adresse électronique ou page de contact. De préférence une adresse de service, car elle est publique." }) +
+        champ(id + "-pd-t", "Résultats des tests et contenus non accessibles", d.tests || "", { chemin: "pied.declaration.tests", multiligne: true, lignes: 3, aide: "Facultatif sans audit. Après un audit : qui l'a mené, le taux de conformité, les contenus non accessibles." }) +
+        champ(id + "-pd-d", "Date de la déclaration", d.date || "", { chemin: "pied.declaration.date", type: "date" }) +
+        "<details class=\"fr-mb-3w\" data-pe-declaration><summary>Voir la déclaration qui sera affichée</summary><div class=\"pe-declaration\"></div></details>";
+    }
+    function majDeclaration() {
+      var z = conteneur.querySelector(".pe-declaration");
+      if (z) { z.innerHTML = ""; P.declaration(page).forEach(function (n) { z.appendChild(n); }); }
+    }
 
     function rendre() {
       var h = "";
@@ -102,6 +127,12 @@
       h += "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary\" data-pe-action=\"ajouter\" data-pe-liste=\"boutons\">Ajouter un bouton</button>";
 
       h += "<h3 class=\"fr-h6 pe-section\">Pied de page</h3>";
+      h += "<h4 class=\"fr-text--md fr-text--bold fr-mb-1w\">Liens obligatoires</h4><p class=\"fr-text--sm\">Attendus en bas de chaque page d'un site public. Un lien laissé vide ne s'affiche pas.</p>";
+      [["mentions", "Mentions légales"], ["donnees", "Données personnelles"], ["cookies", "Gestion des cookies"]].forEach(function (o) {
+        h += champ(id + "-po-" + o[0], o[1], page.pied.obligatoires[o[0]] || "", { chemin: "pied.obligatoires." + o[0], type: "url", aide: o[0] === "mentions" ? "Adresse de la page (https://…)." : "" });
+      });
+      h += accessibilite();
+      h += "<h4 class=\"fr-text--md fr-text--bold fr-mt-4w fr-mb-1w\">Contenu libre</h4>";
       h += champ(id + "-pt", "Texte de présentation", page.pied.texte || "", { chemin: "pied.texte", multiligne: true, lignes: 3 });
       page.pied.logos.forEach(function (l, i) {
         h += "<div class=\"pe-ligne\">" + image(id + "-pl" + i, "Logo " + (i + 1) + " du pied de page", l, "pied.logos." + i) +
@@ -116,16 +147,11 @@
       });
       h += "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary fr-mt-2w\" data-pe-action=\"ajouter\" data-pe-liste=\"pied.liens\">Ajouter un lien en bas de page</button>";
       h += "<div class=\"fr-mt-2w\">" + champ(id + "-pm", "Mention en bas de page", page.pied.mention || "", { chemin: "pied.mention", multiligne: true, aide: "Licence, droits d'auteur…" }) + "</div>";
-      h += choix(id + "-pa", "Mention d'accessibilité (obligatoire pour un site public)", page.pied.accessibilite, [
-        ["non conforme", "Accessibilité : non conforme"],
-        ["partiellement conforme", "Accessibilité : partiellement conforme"],
-        ["totalement conforme", "Accessibilité : totalement conforme"],
-        ["", "Ne pas afficher"]
-      ], "pied.accessibilite");
       conteneur.innerHTML = h;
+      majDeclaration();
     }
 
-    function signaler() { if (surChangement) { surChangement(page); } }
+    function signaler() { majDeclaration(); if (surChangement) { surChangement(page); } }
 
     // Un clic sur un bouton retire d'abord le focus du champ en cours (événement « change ») : si cet événement
     // redessinait déjà le formulaire, le bouton serait remplacé avant la fin du clic et le clic serait perdu.
@@ -161,6 +187,7 @@
       var ch = ev.target.getAttribute("data-pe");
       if (ch) {
         definir(page, ch, ev.target.value);
+        if (ch === "pied.declaration.mode" || ch === "pied.accessibilite") { var idc = ev.target.id; rendre(); var c2 = document.getElementById(idc); if (c2) { c2.focus(); } }
         if (/\.src$/.test(ch) && !clicSurBouton) { rendre(); }
         signaler();
       }
@@ -191,5 +218,28 @@
     rendre();
   }
 
-  global.PageEditeur = { monter: monter };
+  // Rappel avant publication : liens obligatoires et déclaration qui manquent. Chaîne vide s'il ne manque rien.
+  function alerteManques(page) {
+    var l = P.manques(page);
+    if (!l.length) { return ""; }
+    return "<div class=\"fr-alert fr-alert--warning fr-mb-3w\" data-pe-manques><h3 class=\"fr-alert__title\">" + (l.length > 1 ? l.length + " éléments obligatoires manquent" : "Un élément obligatoire manque") + " au pied de page</h3><p>" + esc(l.join(", ")) + ". À compléter avant de diffuser une page publique.</p>" +
+      "<p><button type=\"button\" class=\"fr-link\" data-pe-completer>Compléter le pied de page</button></p></div>";
+  }
+
+  // Place ce rappel dans une zone de publication, sous le titre « Page publique » (rien si l'outil n'en a pas).
+  function placerAlerte(zone, page, versPage) {
+    var a = zone.querySelector("[data-pe-manques]");
+    if (a) { a.remove(); }
+    var t = Array.prototype.filter.call(zone.querySelectorAll("h2, h3"), function (n) { return /^(\d+\.\s*)?(Page publique|Lien à diffuser|Lien public)/i.test(n.textContent.trim()); })[0];
+    var h = t ? alerteManques(page) : "";
+    if (!h) { return; }
+    (t.nextElementSibling && t.nextElementSibling.tagName === "P" ? t.nextElementSibling : t).insertAdjacentHTML("afterend", h);
+    zone.querySelector("[data-pe-completer]").addEventListener("click", function () {
+      versPage();
+      var c = document.querySelector("[data-pe='pied.obligatoires.mentions']");
+      if (c) { c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }
+    });
+  }
+
+  global.PageEditeur = { monter: monter, alerteManques: alerteManques, placerAlerte: placerAlerte };
 })(typeof window !== "undefined" ? window : globalThis);

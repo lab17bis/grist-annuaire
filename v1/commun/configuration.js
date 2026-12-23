@@ -175,8 +175,11 @@
       nom: opt.nom, onglets: barreOnglets, actif: actif, annuler: opt.surAnnuler ? (opt.libelleAnnuler || "Annuler") : null,
       surChoix: function (i) { afficher(i); },
       surEnregistrer: function () { opt.surEnregistrer(); },
-      surAnnuler: opt.surAnnuler
+      surAnnuler: opt.surAnnuler,
+      panneau: function (i) { return id + "-p-" + normal(i); }
     });
+    // Les onglets des rubriques se posent sur le panneau, sous les messages.
+    conteneur.insertBefore(barre.sous, conteneur.querySelector(".cl-section"));
     if (conteneur.parentNode && conteneur.parentNode === document.body) {
       var evite = document.body.querySelector(":scope > a[href^='#']");
       document.body.insertBefore(conteneur, evite ? evite.nextSibling : document.body.firstChild);
@@ -285,6 +288,7 @@
       titre.hidden = i === "apercu";
       titre.textContent = nomRubrique(i) + " - " + (opt.nom || "Widget");
       if (i === "apercu") { rendreApercu(); }
+      if (i === "publication" && global.PageEditeur && global.PageEditeur.placerAlerte) { global.PageEditeur.placerAlerte(zone("publication"), opt.page, function () { afficher("page"); }); }
       if (i === "publication" && opt.publication && opt.publication.publier) { resultatPublier(zone("publication"), opt.publication.publier, id); }
       if (i === "statistiques") {
         if (!statsMontees) { statsMontees = global.VisitesLab.monterStatistiques(zone("statistiques"), { outil: opt.outil, detail: opt.detail === true }); }

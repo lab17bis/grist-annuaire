@@ -52,6 +52,7 @@
       champs: {},
       perso: Array.isArray(reglages.champsPerso) ? reglages.champsPerso.filter(function (c) { return c && c.col; }) : [],
       typesStructure: Array.isArray(reglages.listes && reglages.listes.typesStructure) && reglages.listes.typesStructure.length ? reglages.listes.typesStructure : null,
+      exportOuvert: reglages.exportOuvert === true,
       purgeMois: reglages.purgeMois === 0 ? 0 : (Number(reglages.purgeMois) > 0 ? Number(reglages.purgeMois) : 12),
       mention: typeof reglages.mention === 'string' ? reglages.mention : MENTION_DEFAUT,
       ignores: Array.isArray(reglages.pasDoublons) ? reglages.pasDoublons : [],
@@ -139,6 +140,8 @@
   }
   function colonnesManquantes() {
     var m = [];
+    // Colonnes que la personne n'a pas le droit de lire : Grist en masque le nom, on ne peut pas dire ce qui manque.
+    if ((meta.colonnes || []).some(function (c) { return !c.colId; })) return m;
     if (!table('Structures')) m.push('table Structures');
     ['Fonction', 'Archive', 'Archive_le', 'Fusionne_dans', 'Gestion_annuaire', 'Cree_par'].forEach(function (c) { if (!aCol('Personnes', c)) m.push('Personnes.' + c); });
     if (!colCourriel() && !aCol('Personnes', 'Email')) m.push('Personnes.Email');
@@ -403,10 +406,9 @@
     var nd = doublons().length;
     var liens = [['#/', 'Personnes', 'personnes'], ['#/structures', 'Structures', 'structures'],
       ['#/doublons', 'Doublons' + (nd ? ' (' + nd + ')' : ''), 'doublons'], ['#/importer', 'Importer', 'importer'], ['#/moi', 'Ma fiche', 'moi']];
-    return '<nav class="an-nav" aria-label="Navigation de l\'annuaire"><ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">' +
-      liens.map(function (l) {
-        return '<li><a class="fr-btn ' + (l[2] === active ? '' : 'fr-btn--secondary') + '" href="' + l[0] + '"' + (l[2] === active ? ' aria-current="page"' : '') + '>' + l[1] + '</a></li>';
-      }).join('') + '<li><a class="fr-btn fr-btn--tertiary" href="#/reglages">Configurer</a></li></ul></nav>';
+    return window.NavLab.nav(liens.map(function (l) {
+      return { libelle: l[1], href: l[0], actif: l[2] === active };
+    }), { libelle: 'Navigation de l\'annuaire', classe: 'an-nav' });
   }
   function blocAlerte() {
     if (!etat.alerte) return '';
@@ -485,9 +487,10 @@
     var f = etat.f;
     var fonctions = {}; data.Personnes.forEach(function (p) { var x = String(p.Fonction || '').trim(); if (x) fonctions[x] = 1; });
     var h = navigation('personnes') + '<div class="an-titre-ligne"><h1 class="fr-h3">Personnes <span class="an-compte">(' + data.Personnes.filter(function (p) { return !archivee(p); }).length + ' actives)</span></h1>' +
-      '<a class="fr-btn fr-icon-add-line fr-btn--icon-left" href="#/nouvelle-personne">Ajouter une personne</a></div>' + blocAlerte() + blocMiseAJour();
+      '<div class="lab-gestes">' + window.ExportLab.bouton('annuaire', { csv: true, imprimer: true, copier: 'Copier les adresses' }) +
+      '<a class="fr-btn fr-icon-add-line fr-btn--icon-left" href="#/nouvelle-personne">Ajouter une personne</a></div></div>' + blocAlerte() + blocMiseAJour();
     h += '<div class="fr-search-bar an-recherche" role="search"><label class="fr-label" for="f-q">Rechercher une personne</label>' +
-      '<input class="fr-input" type="search" id="f-q" data-filtre="q" value="' + esc(f.q) + '" placeholder="Nom, courriel, fonction, structure…" autocomplete="off"></div>';
+      '<input class="fr-input" type="search" id="f-q" data-filtre="q" value="' + esc(f.q) + '" placeholder="Nom, courriel, fonction, structure…" autocomplete="off"><button type="button" class="fr-btn" title="Rechercher" data-action="rechercher">Rechercher</button></div>';
     h += '<div class="an-filtres">' +
       select('f-structure', 'Structure (et ses services)', f.structure, optionsStructures(), 'data-filtre="structure"', 'Toutes') +
       select('f-fonction', 'Fonction', f.fonction, Object.keys(fonctions).sort(function (a, b) { return a.localeCompare(b, 'fr'); }), 'data-filtre="fonction"', 'Toutes') +
@@ -504,10 +507,47 @@
     return h;
   }
 
+  // Export de la liste affichée : mêmes filtres, mêmes colonnes que le tableau, toutes les pages de résultats.
+  var toutAfficher = false;
+  // Données personnelles : l'export est réservé aux gestionnaires de l'annuaire et aux propriétaires du document, sauf réglage
+  // contraire. C'est un garde-fou de l'outil : ce que Grist laisse lire ou exporter dépend des règles d'accès du document.
+  function siExportPermis(faire) {
+    return function () {
+      if (DEMO || R.exportOuvert) return faire();
+      return assurerCompte().then(function () {
+        var p = moi.email && personneDe(moi.email);
+        if (p && p.Gestion_annuaire) return true;
+        return grist.docApi.fetchTable('_grist_ACLRules').then(function (t) { return !!(t.id && t.id.length); }, function () { return false; });
+      }).then(function (ok) {
+        if (!ok) throw new Error('Export réservé aux gestionnaires de l\'annuaire.');
+        return faire();
+      });
+    };
+  }
+  window.ExportLab.definir('annuaire', {
+    csv: siExportPermis(function () {
+      var champs = champsActifs().filter(function (c) { return /^Telephone_/.test(c.col); });
+      return window.ExportLab.csv('annuaire', [['Nom', 'Structure'].concat(R.champs.fonction ? ['Fonction'] : [], ['Courriel'], champs.map(function (c) { return c.libelle; }))].concat(filtrer().map(function (p) {
+        return [p.Nom || 'Sans nom', cheminStructure(p.Structure)].concat(R.champs.fonction ? [p.Fonction || ''] : [], [emailDe(p) || ''], champs.map(function (c) { return p[c.col] || ''; }));
+      })));
+    }),
+    imprimer: siExportPermis(function () {
+      toutAfficher = true; rendreResultats();
+      window.addEventListener('afterprint', function () { toutAfficher = false; rendreResultats(); }, { once: true });
+      window.print();
+    }),
+    copier: siExportPermis(function () {
+      var l = filtrer().map(emailDe).filter(function (e, i, t) { return e && t.indexOf(e) === i; });
+      if (!l.length) throw new Error('Aucune adresse dans cette liste.');
+      return window.ExportLab.copier(l.join('; ')).then(function () { return l.length + (l.length > 1 ? ' adresses copiées.' : ' adresse copiée.'); });
+    })
+  });
+
   function resultatsPersonnes() {
-    var res = filtrer(), total = res.length, pages = Math.max(1, Math.ceil(total / PAR_PAGE));
+    var PAR_PAGE_ICI = toutAfficher ? 100000 : PAR_PAGE;
+    var res = filtrer(), total = res.length, pages = Math.max(1, Math.ceil(total / PAR_PAGE_ICI));
     if (etat.page >= pages) etat.page = pages - 1;
-    var vue = res.slice(etat.page * PAR_PAGE, (etat.page + 1) * PAR_PAGE);
+    var vue = res.slice(etat.page * PAR_PAGE_ICI, (etat.page + 1) * PAR_PAGE_ICI);
     var champs = champsActifs().filter(function (c) { return /^Telephone_/.test(c.col); });
     var h = '<p class="an-resultat" role="status" aria-live="polite">' + total + ' personne' + (total > 1 ? 's' : '') + (total !== data.Personnes.length ? ' sur ' + data.Personnes.length : '') + '</p>';
     if (etat.f.statut === 'purge' && total) {
@@ -529,10 +569,7 @@
           champs.map(function (c) { return '<td>' + lienTel(p[c.col]) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div></div></div>';
     if (pages > 1) {
-      h += '<nav class="an-pagination" aria-label="Pages de résultats">' +
-        '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-page="' + (etat.page - 1) + '"' + (etat.page ? '' : ' disabled') + '>Page précédente</button>' +
-        '<span>Page ' + (etat.page + 1) + ' sur ' + pages + '</span>' +
-        '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-page="' + (etat.page + 1) + '"' + (etat.page < pages - 1 ? '' : ' disabled') + '>Page suivante</button></nav>';
+      h += window.NavLab.pagination(etat.page, pages);
     }
     return h;
   }
@@ -578,12 +615,17 @@
       '<li><button type="button" class="fr-btn fr-btn--secondary" data-archiver="' + p.id + '">' + (archivee(p) ? 'Réactiver' : 'Archiver') + '</button></li>' +
       '<li><button type="button" class="fr-btn fr-btn--secondary" data-fusionner-avec="' + p.id + '" aria-expanded="' + (etat.fusionAvec === p.id) + '">Fusionner avec…</button></li>' +
       '<li><button type="button" class="fr-btn fr-btn--tertiary" data-exporter="' + p.id + '">Exporter ses données</button></li>' +
-      '<li><button type="button" class="fr-btn fr-btn--tertiary" data-supprimer="Personnes:' + p.id + '">Supprimer</button></li></ul>' +
-      blocConfirmation('Personnes', p.id) + blocFusionAvec(p.id) +
+      '</ul>' + blocFusionAvec(p.id) + blocSuppression('Personnes', p.id, archivee(p) ? 'La fiche et ses données sont effacées du document, sans retour possible depuis l\'annuaire.' : 'Pour une personne qui quitte la structure, préférez « Archiver » : ses mentions dans les autres outils restent lisibles.') +
+      blocConfirmation('Personnes', p.id) +
       '</div><aside class="an-lateral"><h2 class="fr-h6">Apparaît dans</h2>' + blocApparitions(p.id) + '</aside></div>' + blocMention();
     return h;
   }
 
+  // Suppression définitive : à l'écart des gestes courants, avec ce qu'elle fait.
+  function blocSuppression(type, id, texte) {
+    return '<div class="an-suppression"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line fr-btn--icon-left" data-supprimer="' + type + ':' + id + '">Supprimer définitivement cette ' + (type === 'Personnes' ? 'fiche' : 'structure') + '</button>' +
+      '<p class="fr-text--xs an-compte">' + texte + '</p></div>';
+  }
   function blocFusionAvec(pid) {
     if (etat.fusionAvec !== pid) return '';
     var autresP = data.Personnes.filter(function (x) { return x.id !== pid && !num(x.Fusionne_dans); }).sort(triNom);
@@ -725,7 +767,7 @@
     var h = navigation('structures') + '<div class="an-titre-ligne"><h1 class="fr-h3">Structures <span class="an-compte">(' + data.Structures.length + ')</span></h1>' +
       '<a class="fr-btn fr-icon-add-line fr-btn--icon-left" href="#/nouvelle-structure">Ajouter une structure</a></div>' + blocAlerte() + blocMiseAJour();
     h += '<div class="fr-search-bar an-recherche" role="search"><label class="fr-label" for="f-qs">Rechercher une structure</label>' +
-      '<input class="fr-input" type="search" id="f-qs" data-filtre-structures value="' + esc(etat.qs || '') + '" placeholder="Nom, sigle, type…" autocomplete="off"></div>' +
+      '<input class="fr-input" type="search" id="f-qs" data-filtre-structures value="' + esc(etat.qs || '') + '" placeholder="Nom, sigle, type…" autocomplete="off"><button type="button" class="fr-btn" title="Rechercher" data-action="rechercher">Rechercher</button></div>' +
       '<div id="an-resultats">' + resultatsStructures() + '</div>';
     return h;
   }
@@ -767,7 +809,7 @@
       '<li><a class="fr-btn" href="#/structure/' + id + '/modifier">Modifier</a></li>' +
       '<li><a class="fr-btn fr-btn--secondary" href="#/nouvelle-personne/' + id + '">Ajouter une personne</a></li>' +
       (aCol('Structures', 'Parent') ? '<li><a class="fr-btn fr-btn--secondary" href="#/nouvelle-structure/' + id + '">Ajouter un service</a></li>' : '') +
-      '<li><button type="button" class="fr-btn fr-btn--tertiary" data-supprimer="Structures:' + id + '">Supprimer</button></li></ul>' +
+      '</ul>' + blocSuppression('Structures', id, m.length ? 'Ses personnes ne sont pas supprimées : leur rattachement est vidé.' : 'La structure est effacée du document.') +
       (etat.confirmation && etat.confirmation.type === 'Structures' && etat.confirmation.ids[0] === id ? texteConfirmation(etat.confirmation) : '') +
       '</div><aside class="an-lateral">' +
       (parent ? '<h2 class="fr-h6">Rattachée à</h2><p><a href="#/structure/' + parent.id + '">' + esc(parent.Nom) + '</a></p>' : '') +
@@ -827,8 +869,8 @@
       return '<section class="an-paire" aria-label="' + esc(x.a.Nom + ' et ' + x.b.Nom) + '"><p class="an-raison">' + esc(x.raisons.join(', ')) + '</p>' +
         '<div class="an-paire__fiches">' + miniFiche(x.a) + miniFiche(x.b) + '</div>' +
         '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">' +
-        '<li><a class="fr-btn" href="#/fusion/' + x.a.id + '/' + x.b.id + '">Garder la première</a></li>' +
-        '<li><a class="fr-btn" href="#/fusion/' + x.b.id + '/' + x.a.id + '">Garder la seconde</a></li>' +
+        '<li><a class="fr-btn fr-btn--secondary" href="#/fusion/' + x.a.id + '/' + x.b.id + '">Garder la première</a></li>' +
+        '<li><a class="fr-btn fr-btn--secondary" href="#/fusion/' + x.b.id + '/' + x.a.id + '">Garder la seconde</a></li>' +
         '<li><button type="button" class="fr-btn fr-btn--tertiary" data-pas-doublon="' + x.cle + '">Ce ne sont pas des doublons</button></li></ul></section>';
     }).join('');
   }
@@ -1079,6 +1121,7 @@
     var b = brouillonReglages;
     var h = '<div class="cl-panneau">';
     h += '<h2 class="fr-h5">Protection des données</h2>' +
+      '<div class="fr-checkbox-group fr-mb-3w"><input type="checkbox" id="rg-export"' + (b.exportOuvert === true ? ' checked' : '') + '><label class="fr-label" for="rg-export">Toute personne qui lit l\'annuaire peut l\'exporter<span class="fr-hint-text">Décoché : export, impression et copie des adresses sont réservés aux gestionnaires de l\'annuaire et aux propriétaires. Il s\'agit de données personnelles.</span></label></div>' +
       champ('rg-purge', 'Délai de conservation après archivage (mois)', b.purgeMois === undefined ? 12 : b.purgeMois, { type: 'number', attrs: 'min="0" max="120"', aide: 'Les fiches archivées depuis plus longtemps sont proposées à la suppression (filtre « Statut »). 0 : jamais. Rien n\'est supprimé sans votre action.' }) +
       champ('rg-mention', 'Mention d\'information', typeof b.mention === 'string' ? b.mention : MENTION_DEFAUT, { multiligne: true, lignes: 6, aide: 'Affichée en bas de l\'annuaire et des fiches. À faire valider par le délégué à la protection des données de votre organisation.' });
     h += '<h2 class="fr-h5 fr-mt-3w">Règles d\'accès</h2>' + blocRegles();
@@ -1100,6 +1143,7 @@
     d.champsPerso = d.champsPerso.filter(function (c) { return c.libelle; });
     var t = q('rg-types');
     if (t) { var v = t.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (v.length) d.listes.typesStructure = v; }
+    var xo = q('rg-export'); if (xo) d.exportOuvert = xo.checked;
     var pu = q('rg-purge'); if (pu) d.purgeMois = Math.max(0, num(pu.value));
     var me = q('rg-mention'); if (me) d.mention = me.value.trim();
     var de = q('rg-demo'); if (de) { if (de.checked) d.demonstration = true; else delete d.demonstration; }
@@ -1481,7 +1525,9 @@
     if (t.hasAttribute('data-moi')) etat.depuisMoi = true;
     if (t.hasAttribute('data-installer')) { installer(t.getAttribute('data-installer') === 'exemple'); return; }
     if (a === 'mettre-a-jour') { mettreAJour(); return; }
-    if (t.hasAttribute('data-page')) { etat.page = num(t.getAttribute('data-page')); rendreResultats(); document.getElementById('an-resultats').scrollIntoView(); return; }
+    if (t.hasAttribute('data-page')) { etat.page = num(t.getAttribute('data-page')); rendreResultats(); var hr = document.querySelector('#an-resultats .an-resultat'); if (hr) { hr.setAttribute('tabindex', '-1'); hr.focus({ preventScroll: true }); hr.scrollIntoView({ block: 'start' }); } return; }
+    // La liste suit la saisie : le bouton de la barre de recherche y conduit (utile au clavier et sur téléphone).
+    if (a === 'rechercher') { var zr = document.getElementById('an-resultats'), pr = zr && zr.querySelector('.an-resultat') || zr; if (pr) { pr.setAttribute('tabindex', '-1'); pr.focus({ preventScroll: true }); pr.scrollIntoView({ block: 'nearest' }); } return; }
     if (a === 'effacer-filtres') { etat.f = { q: '', structure: '', fonction: '', statut: 'actives', sansCourriel: false, gestion: false, perso: {} }; etat.page = 0; rendre(); return; }
     if (t.hasAttribute('data-annuler')) { delete etat.brouillons[t.getAttribute('data-annuler')]; return; }
     if (t.hasAttribute('data-archiver')) {
@@ -1570,8 +1616,8 @@
     e.preventDefault();
     var id = num(f.getAttribute('data-id')), cle = f.getAttribute('data-cle'), b = brouillon(cle);
     if (type === 'personne') {
-      if (!String(b.Nom || '').trim()) { etat.alerte = { type: 'error', texte: 'Le nom est obligatoire.' }; rendre(); return; }
-      if (b.Email && !courrielValide(String(b.Email).trim())) { etat.alerte = { type: 'error', texte: 'Le courriel n\'est pas valide.' }; rendre(); return; }
+      if (window.ErgoLab.erreurs([String(b.Nom || '').trim() ? null : [document.getElementById('pf-nom'), 'Renseignez le nom.'],
+        b.Email && !courrielValide(String(b.Email).trim()) ? [document.getElementById('pf-email'), 'Saisissez une adresse électronique complète, par exemple nom@exemple.fr.'] : null].filter(Boolean))) return;
       var o = champsPersonneDepuisBrouillon(b, id ? idx.Personnes[id] : null);
       if (id) executer([['UpdateRecord', 'Personnes', id, o]], 'Fiche enregistrée.', function () { delete etat.brouillons[cle]; location.hash = '#/personne/' + id; });
       else ecrire([['AddRecord', 'Personnes', null, o]]).then(function (res) {
@@ -1581,8 +1627,8 @@
       return;
     }
     if (type === 'structure') {
-      if (!String(b.Nom || '').trim()) { etat.alerte = { type: 'error', texte: 'Le nom est obligatoire.' }; rendre(); return; }
-      if (b.Site && !/^https:\/\//i.test(String(b.Site).trim())) { etat.alerte = { type: 'error', texte: 'Le site doit commencer par https://' }; rendre(); return; }
+      if (window.ErgoLab.erreurs([String(b.Nom || '').trim() ? null : [document.getElementById('sf-nom'), 'Renseignez le nom.'],
+        b.Site && !/^https:\/\//i.test(String(b.Site).trim()) ? [document.getElementById('sf-site'), 'Saisissez une adresse web complète, qui commence par https://.'] : null].filter(Boolean))) return;
       var s = champsStructureDepuisBrouillon(b);
       if (id) executer([['UpdateRecord', 'Structures', id, s]], 'Structure enregistrée.', function () { delete etat.brouillons[cle]; location.hash = '#/structure/' + id; });
       else ecrire([['AddRecord', 'Structures', null, s]]).then(function (res) {
@@ -1617,28 +1663,8 @@
   // Thème
   // ---------------------------------------------------------------------------
 
-  var choixTheme = 'auto';
-  try { choixTheme = localStorage.getItem('an-theme') || 'auto'; } catch (e) { /* stockage indisponible */ }
-  function themeGrist() {
-    var st = getComputedStyle(document.documentElement);
-    var m = (st.getPropertyValue('--grist-theme-page-bg') || st.getPropertyValue('--grist-theme-bg') || '').trim().match(/^#([0-9a-f]{6})$/i);
-    if (!m) return null;
-    var n = parseInt(m[1], 16);
-    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5 ? 'dark' : 'light';
-  }
-  function appliquerTheme() {
-    var t = choixTheme;
-    if (t === 'auto') t = themeGrist() || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-fr-theme', t);
-  }
-  var selectTheme = document.getElementById('an-theme');
-  selectTheme.value = choixTheme;
-  selectTheme.addEventListener('change', function () {
-    choixTheme = selectTheme.value;
-    try { localStorage.setItem('an-theme', choixTheme); } catch (e) { /* stockage indisponible */ }
-    appliquerTheme();
-  });
-  new MutationObserver(appliquerTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  // Commun à tous les widgets (commun/theme.js) ; le choix est dans le pied de page.
+  function appliquerTheme() { window.ThemeLab.appliquer(); }
 
   // ---------------------------------------------------------------------------
   // Démarrage
