@@ -175,8 +175,11 @@
       nom: opt.nom, onglets: barreOnglets, actif: actif, annuler: opt.surAnnuler ? (opt.libelleAnnuler || "Annuler") : null,
       surChoix: function (i) { afficher(i); },
       surEnregistrer: function () { opt.surEnregistrer(); },
-      surAnnuler: opt.surAnnuler
+      surAnnuler: opt.surAnnuler,
+      panneau: function (i) { return id + "-p-" + normal(i); }
     });
+    // Les onglets des rubriques se posent sur le panneau, sous les messages.
+    conteneur.insertBefore(barre.sous, conteneur.querySelector(".cl-section"));
     if (conteneur.parentNode && conteneur.parentNode === document.body) {
       var evite = document.body.querySelector(":scope > a[href^='#']");
       document.body.insertBefore(conteneur, evite ? evite.nextSibling : document.body.firstChild);

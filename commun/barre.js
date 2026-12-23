@@ -2,9 +2,10 @@
  * Barre commune de l'éditeur des widgets Grist du Lab 17 bis.
  * Fichier partagé : la même copie dans chaque dépôt (commun/barre.js), à modifier ici puis à recopier.
  *
- * Disposition : nom du widget et statut d'enregistrement à gauche, quatre onglets au centre
+ * Disposition : nom du widget et statut d'enregistrement à gauche, navigation au centre
  * (Réglages, En-tête et pied, Aperçu, Publication), bouton Enregistrer à droite.
- * Les rubriques propres à l'outil sont des sous-onglets de « Réglages », sur une seconde ligne de la barre.
+ * Les rubriques propres à l'outil sont des onglets, sous la barre, au-dessus du panneau de réglages.
+ * La navigation et les onglets viennent de commun/navigation.js (NavLab), à charger avant ce fichier.
  *
  * Un seul lien par widget, deux affichages au choix pour chaque vue Grist :
  *   - « editeur » : la barre et ses onglets (affichage par défaut, celui des documents déjà installés) ;
@@ -12,7 +13,9 @@
  * Le choix est une option de la vue Grist (grist.setOption), pas un réglage du document :
  * deux vues Personnalisées avec la même adresse peuvent montrer l'une l'éditeur, l'autre la page d'usage.
  *
- * BarreLab.creer(hote, options) -> { element, choisir(id), actif(), etat(texte, type), message(type, texte) }
+ * BarreLab.creer(hote, options) -> { element, sous, choisir(id), actif(), etat(texte, type) }
+ *   « sous » est la zone des onglets : l'outil peut la déplacer juste au-dessus de son panneau
+ *   options.panneau      : facultatif, function (id) -> identifiant HTML du panneau d'une rubrique
  *   options.nom          : nom affiché (« Widget réunion »)
  *   options.onglets      : [{ id, libelle, sous: [{ id, libelle }] }] ; un onglet à sous-onglets s'ouvre sur son premier
  *   options.actif        : identifiant de l'onglet (ou du sous-onglet) ouvert au départ
@@ -123,11 +126,10 @@
     function feuille(i) { var p = parent(i); if (!p) { return onglets[0] ? (onglets[0].sous && onglets[0].sous.length ? onglets[0].sous[0].id : onglets[0].id) : null; } return p.id === i && p.sous && p.sous.length ? (p.dernier || p.sous[0].id) : i; }
     var actif = feuille(opt.actif);
 
-    function radios(liste, nom, legende, coche) {
-      return "<fieldset class=\"fr-segmented fr-segmented--sm\"><legend class=\"fr-segmented__legend fr-sr-only\">" + esc(legende) + "</legend><div class=\"fr-segmented__elements\">" +
-        liste.map(function (o, i) {
-          return "<div class=\"fr-segmented__element\"><input value=\"" + esc(o.id) + "\" type=\"radio\" id=\"" + id + "-" + nom + i + "\" name=\"" + id + "-" + nom + "\"" + (o.id === coche ? " checked" : "") + "><label class=\"fr-label\" for=\"" + id + "-" + nom + i + "\">" + esc(o.libelle) + "</label></div>";
-        }).join("") + "</div></fieldset>";
+    function boutons(liste, coche) {
+      return liste.map(function (o) {
+        return { libelle: o.libelle, actif: o.id === coche, attributs: "data-cl-rubrique=\"" + esc(o.id) + "\"", panneau: opt.panneau ? opt.panneau(o.id) : null };
+      });
     }
 
     var el = document.createElement("div");
@@ -135,31 +137,37 @@
     el.setAttribute("role", "region");
     el.setAttribute("aria-label", "Éditeur du widget");
     hote.insertBefore(el, hote.firstChild);
+    var sousEl = document.createElement("div");
+    sousEl.className = "cl-sous";
+    hote.insertBefore(sousEl, el.nextSibling);
 
     function dessiner() {
       var p = parent(actif);
       el.innerHTML =
         "<div class=\"cl-titre\"><p class=\"cl-nom\">" + esc(opt.nom || "Widget") + "</p>" +
         "<p class=\"fr-badge fr-badge--sm fr-badge--success\" id=\"" + esc(opt.idEtat || id + "-etat") + "\">Enregistré</p></div>" +
-        "<div class=\"cl-onglets\">" + radios(onglets, "o", "Rubrique de l'éditeur", p ? p.id : null) + "</div>" +
+        "<div class=\"cl-onglets\">" + global.NavLab.nav(boutons(onglets, p ? p.id : null), { libelle: "Rubriques de l'éditeur" }) + "</div>" +
         "<div class=\"cl-actions\">" +
         (opt.annuler ? "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary\" data-cl-annuler>" + esc(opt.annuler) + "</button>" : "") +
-        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-icon-save-line fr-btn--icon-left\" data-cl-enregistrer" + (opt.idEnregistrer ? " id=\"" + esc(opt.idEnregistrer) + "\"" : "") + ">Enregistrer</button></div>" +
-        "<div class=\"cl-sous\"" + (p && p.sous && p.sous.length > 1 ? "" : " hidden") + ">" + (p && p.sous && p.sous.length > 1 ? radios(p.sous, "s", p.libelle, actif) : "") + "</div>";
+        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-icon-save-line fr-btn--icon-left\" data-cl-enregistrer" + (opt.idEnregistrer ? " id=\"" + esc(opt.idEnregistrer) + "\"" : "") + ">Enregistrer</button></div>";
+      majSous();
+    }
+    function majSous() {
+      var p = parent(actif), avec = !!(p && p.sous && p.sous.length > 1);
+      var focus = sousEl.contains(document.activeElement);
+      sousEl.hidden = !avec;
+      sousEl.innerHTML = avec ? global.NavLab.onglets(boutons(p.sous, actif), { libelle: p.libelle, id: id + "-s", panneau: false }) : "";
+      if (focus && avec) { sousEl.querySelector("[aria-selected=true]").focus({ preventScroll: true }); }
     }
     dessiner();
     var etatEl = function () { return el.querySelector(".cl-titre .fr-badge"); };
 
-    function majRadios() {
+    function majNavigation() {
       var p = parent(actif);
-      Array.prototype.forEach.call(el.querySelectorAll("input[name=\"" + id + "-o\"]"), function (r) { r.checked = !!p && r.value === p.id; });
-      var sous = el.querySelector(".cl-sous");
-      var avec = p && p.sous && p.sous.length > 1;
-      if (avec) {
-        if (!sous.querySelector("input[value=\"" + actif + "\"]")) { sous.innerHTML = radios(p.sous, "s", p.libelle, actif); }
-        Array.prototype.forEach.call(sous.querySelectorAll("input"), function (r) { r.checked = r.value === actif; });
-      }
-      sous.hidden = !avec;
+      Array.prototype.forEach.call(el.querySelectorAll(".cl-onglets [data-cl-rubrique]"), function (b) {
+        if (p && b.getAttribute("data-cl-rubrique") === p.id) { b.setAttribute("aria-current", "page"); } else { b.removeAttribute("aria-current"); }
+      });
+      majSous();
     }
 
     function choisir(i, silencieux) {
@@ -168,13 +176,15 @@
       actif = f;
       var p = parent(f);
       if (p && p.sous && p.sous.length) { p.dernier = f; }
-      majRadios();
+      majNavigation();
       if (!silencieux && opt.surChoix) { opt.surChoix(f); }
     }
 
-    el.addEventListener("change", function (ev) {
-      var t = ev.target;
-      if (t.name === id + "-o" || t.name === id + "-s") { choisir(t.value); }
+    [el, sousEl].forEach(function (z) {
+      z.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-cl-rubrique]");
+        if (b) { choisir(b.getAttribute("data-cl-rubrique")); }
+      });
     });
     el.addEventListener("click", function (ev) {
       if (ev.target.closest("[data-cl-enregistrer]")) { if (opt.surEnregistrer) { opt.surEnregistrer(); } return; }
@@ -183,6 +193,7 @@
 
     return {
       element: el,
+      sous: sousEl,
       choisir: function (i) { choisir(i, true); },
       actif: function () { return actif; },
       etat: function (texte, type) {

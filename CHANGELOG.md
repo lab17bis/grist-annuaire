@@ -3,6 +3,9 @@
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
 ## En essai (adresse sans numéro, pas encore dans v1)
+
+- Navigation principale du DSFR, sur une seule ligne, y compris sur téléphone.
+- Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
 - Champs d'une même rangée alignés, quelle que soit la longueur des libellés et des aides.
 
 ## 2026-12-22 (corrections issues de l'audit)

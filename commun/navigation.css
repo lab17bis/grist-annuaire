@@ -1,0 +1,21 @@
+/* Navigation et onglets communs des widgets (NavLab). Fichier partagé : même copie dans chaque dépôt.
+   Composants du DSFR (fr-nav, fr-tabs), avec deux ajustements : une seule ligne qui défile sur téléphone,
+   et un début aligné sur la même ligne gauche que le titre et le contenu. */
+.lab-nav { position: relative; margin: 0 0 1.5rem; }
+.lab-nav::after, .lab-onglets.lab-onglets::before { content: ""; position: absolute; top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 1px; background: var(--border-default-grey); box-shadow: none; pointer-events: none; z-index: 0; }
+.lab-nav .fr-nav__list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin: 0; padding: 0; }
+.lab-nav .fr-nav__item.fr-nav__item { flex: 0 0 auto; position: relative; align-items: stretch; margin: 0; padding: 0; }
+.lab-nav .fr-nav__item.fr-nav__item::before { content: none; }
+.lab-nav .fr-nav__link { width: auto; min-height: 3rem; padding: .75rem 1rem; font-size: .875rem; font-weight: 400; line-height: 1.5rem; white-space: nowrap; }
+.lab-nav .fr-nav__item:first-child .fr-nav__link { padding-left: 0; }
+.lab-nav .fr-nav__link:focus-visible, .lab-onglets .fr-tabs__tab:focus-visible { outline-offset: -2px; }
+.lab-nav .fr-nav__link[aria-current]:not([aria-current=false])::before { top: auto; bottom: 0; left: 0; width: 100%; height: 2px; margin: 0; }
+.lab-nav .fr-nav__link:not([href])[aria-current] { pointer-events: auto; cursor: pointer; }
+
+.lab-onglets.lab-onglets { position: relative; display: block; height: auto; margin: 0 0 1.5rem; box-shadow: none; }
+.lab-onglets .fr-tabs__list { min-height: 0; margin: 0; padding: 4px 0 0; scrollbar-width: thin; }
+.lab-onglets .fr-tabs__list > li { flex: 0 0 auto; padding: 0; }
+.lab-onglets .fr-tabs__list > li:first-child .fr-tabs__tab { margin-left: 0; }
+.lab-onglets a.fr-tabs__tab { text-decoration: none; }
+.lab-panneau:focus { outline-offset: 4px; }
+@media print { .lab-nav, .lab-onglets { display: none !important; } }

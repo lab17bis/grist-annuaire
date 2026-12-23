@@ -403,10 +403,9 @@
     var nd = doublons().length;
     var liens = [['#/', 'Personnes', 'personnes'], ['#/structures', 'Structures', 'structures'],
       ['#/doublons', 'Doublons' + (nd ? ' (' + nd + ')' : ''), 'doublons'], ['#/importer', 'Importer', 'importer'], ['#/moi', 'Ma fiche', 'moi']];
-    return '<nav class="an-nav" aria-label="Navigation de l\'annuaire"><ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">' +
-      liens.map(function (l) {
-        return '<li><a class="fr-btn ' + (l[2] === active ? '' : 'fr-btn--secondary') + '" href="' + l[0] + '"' + (l[2] === active ? ' aria-current="page"' : '') + '>' + l[1] + '</a></li>';
-      }).join('') + '<li><a class="fr-btn fr-btn--tertiary" href="#/reglages">Configurer</a></li></ul></nav>';
+    return window.NavLab.nav(liens.map(function (l) {
+      return { libelle: l[1], href: l[0], actif: l[2] === active };
+    }), { libelle: 'Navigation de l\'annuaire', classe: 'an-nav' });
   }
   function blocAlerte() {
     if (!etat.alerte) return '';
