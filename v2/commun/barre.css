@@ -1,0 +1,54 @@
+/* Barre commune de l'éditeur des widgets (BarreLab). Fichier partagé : même copie dans chaque dépôt.
+   La navigation et les onglets viennent de navigation.css. */
+.cl-barre { position: sticky; top: 0; z-index: 750; display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: center; padding: 0 1rem; margin-bottom: 1rem; background: var(--background-default-grey); border-bottom: 1px solid var(--border-default-grey); }
+/* Le nom et le statut tiennent sur une ligne : la barre ne change pas de hauteur quand le statut change. */
+.cl-titre { display: flex; gap: .5rem; align-items: center; flex: 1 1 0; min-width: max-content; }
+.cl-nom { margin: 0; font-weight: 700; white-space: nowrap; }
+.cl-titre .fr-badge { margin: 0; white-space: nowrap; }
+.cl-onglets { flex: 0 1 auto; align-self: stretch; min-width: 0; max-width: 100%; }
+.cl-onglets .lab-nav { margin: 0; }
+.cl-onglets .lab-nav::after { content: none; }
+.cl-onglets .fr-nav__item:first-child .fr-nav__link { padding-left: 1rem; }
+.cl-onglets .fr-nav__link { min-height: 3.5rem; }
+/* Enregistrer : au milieu de sa ligne, avec le même espace au-dessus et au-dessous. */
+.cl-actions { flex: 1 1 0; display: flex; gap: .5rem; justify-content: flex-end; align-items: center; min-width: max-content; min-height: 3.5rem; }
+.cl-actions .fr-btn { margin: 0; white-space: nowrap; }
+
+/* Rubriques des réglages : onglets posés sur le panneau. */
+.cl-sous[hidden] { display: none; }
+.cl-sous .lab-onglets.lab-onglets { margin: 0 0 -1px; z-index: 1; }
+.cl-sous .lab-onglets.lab-onglets::before { content: none; }
+/* Éditeurs sans panneau unique (questionnaire, graphique, catalogue) : les onglets gardent leur trait et leur marge. */
+body > .cl-sous { padding: 0 1rem; margin-bottom: 1rem; }
+body > .cl-sous .lab-onglets.lab-onglets { margin: 0; }
+body > .cl-sous .lab-onglets.lab-onglets::before { content: ""; }
+
+/* Éditeur : l'en-tête et le pied de page du widget ne s'affichent que dans l'onglet Aperçu. */
+.cl-mode-editeur #entete, .cl-mode-editeur #pied { display: none; }
+
+/* Page d'usage : pas de barre ; un lien discret en bas de page rouvre l'éditeur. */
+.cl-mode-page .cl-barre, .cl-mode-page .cl-sous, .cl-mode-page .cl-config, .cl-mode-page .cl-avis-apercu { display: none !important; }
+.cl-editer { display: none; margin: 1rem auto; max-width: 78rem; padding: 0 1rem; text-align: right; }
+.cl-mode-page .cl-editer { display: block; }
+@media print { .cl-barre, .cl-sous, .cl-editer { display: none !important; } }
+
+/* Accès aux réglages : la barre suffit, les anciens liens et boutons « Réglages » ou « Configurer » de l'outil sont masqués. */
+a[href="#/reglages"], a[href="#reglages"], li:has(> a[href="#/reglages"]), #gc-reglages, #gg-reglages { display: none !important; }
+.cl-mode-page .ed-message .fr-alert--info, .cl-mode-page .ed-message .fr-alert--success { display: none; }
+
+/* Widget sans accès au document : seul le message reste visible. */
+.lab-sans-acces > *:not(.lab-acces) { display: none !important; }
+.lab-acces { margin: 1rem; }
+
+/* Étroit : la navigation passe sur sa propre ligne, sous le nom et Enregistrer, et défile si besoin. */
+@media (max-width: 1100px) {
+  .cl-titre { min-width: 0; }
+  .cl-actions { flex: 0 0 auto; }
+  .cl-onglets { order: 3; flex: 1 0 100%; border-top: 1px solid var(--border-default-grey); }
+  .cl-onglets .fr-nav__item:first-child .fr-nav__link { padding-left: 0; }
+  .cl-onglets .fr-nav__link { min-height: 3rem; }
+}
+@media (max-width: 600px) {
+  .cl-barre { gap: 0 .5rem; }
+  .cl-nom { overflow: hidden; text-overflow: ellipsis; }
+}

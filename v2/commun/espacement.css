@@ -1,0 +1,32 @@
+/* Espacement des champs, cases à cocher et boutons (EspacementLab). Fichier partagé : même copie dans chaque dépôt.
+   Le DSFR ne laisse d'espace qu'entre éléments d'un même fieldset ; hors fieldset, les éléments se collent. */
+
+/* Chrome récent : le contenu d'un <details> hérite de content-box (le DSFR ne couvre pas ::details-content), donc chaque champ
+   qui s'y trouve déborde de 2 rem et se colle au champ voisin. On rétablit border-box. */
+details::details-content { box-sizing: border-box; }
+details > :not(summary) { box-sizing: border-box; }
+
+/* Cases à cocher, boutons radio et interrupteurs qui se suivent hors d'un fieldset */
+.fr-checkbox-group + .fr-checkbox-group,
+.fr-radio-group + .fr-radio-group,
+.fr-toggle + .fr-toggle { margin-top: .75rem; }
+
+/* Un champ (ou une case) suivi d'un bouton, d'un lien ou d'un volet : on laisse respirer */
+:is(.fr-input-group, .fr-select-group, .fr-checkbox-group, .fr-radio-group, .fr-toggle, .fr-upload-group):has(+ :is(.fr-btn, .fr-btns-group, .fr-link, details, button)) { margin-bottom: 1rem; }
+:is(.fr-btn, .fr-btns-group, .fr-link, details, button) + :is(.fr-input-group, .fr-select-group, .fr-checkbox-group, .fr-radio-group, .fr-toggle) { margin-top: 1rem; }
+
+/* Boutons alignés dans un conteneur flex : jamais collés */
+.fr-btns-group { gap: .5rem; }
+
+/* Tableaux et groupes de boutons : jamais plus larges que la page, le tableau défile dans son cadre */
+.fr-table, .fr-table__wrapper, .fr-table__container, .fr-table__content { min-width: 0; max-width: 100%; }
+.fr-table { overflow-x: clip; }
+.fr-table__content { position: relative; } /* le texte masqué des cellules ne doit pas sortir du cadre qui défile */
+.fr-btns-group { max-width: 100%; }
+fieldset { min-width: 0; max-width: 100%; }
+.fr-fieldset { flex-wrap: wrap; }
+
+/* Étroit : les champs et les actions ne débordent jamais de la page */
+@media (max-width: 600px) {
+  .fr-input, .fr-select { min-width: 0; max-width: 100%; }
+}

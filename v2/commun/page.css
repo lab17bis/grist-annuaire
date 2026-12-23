@@ -1,0 +1,93 @@
+/* En-tête, pied de page et formulaire de réglage communs (questionnaire, catalogue, suivi-projet). */
+
+.pd-entete .fr-header__operator img.pd-logo {
+  display: block;
+}
+
+.pd-entete .pd-accueil {
+  background-image: none;
+}
+
+.pd-pied-marques {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+
+.pd-pied-marques .fr-logo {
+  margin: 0;
+}
+
+.pd-pied {
+  margin-top: 3rem;
+}
+
+/* Mention de l'auteur des widgets */
+.pd-bas { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; margin-top: .5rem; }
+.pd-theme { display: flex; align-items: center; gap: .5rem; font-size: .75rem; }
+.pd-theme .fr-label { margin: 0; font-size: .75rem; line-height: 1.25rem; color: var(--text-mention-grey); }
+.pd-theme .fr-select { width: auto; margin: 0; padding: .25rem 2.25rem .25rem .75rem; font-size: .75rem; line-height: 1.25rem; min-height: 2rem; }
+.pd-credit {
+  margin: 0;
+  font-size: .75rem;
+  line-height: 1.25rem;
+  color: var(--text-mention-grey);
+}
+.pd-pied--credit {
+  margin-top: 1rem;
+  padding: .5rem 1.5rem;
+}
+.pd-pied--credit .pd-bas { margin: 0; }
+.pd-bas--seul { margin: 0; padding: .5rem 1.5rem; }
+@media print { .pd-credit { color: #000; } .pd-theme { display: none; } }
+
+/* Formulaire de réglage */
+.pe-section {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-default-grey);
+}
+
+.pe-ligne {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: var(--background-alt-grey);
+}
+
+.pe-apercu {
+  display: block;
+  max-height: 5rem;
+  max-width: 100%;
+  width: auto;
+  background: #fff;
+  border: 1px solid var(--border-default-grey);
+  padding: 0.25rem;
+}
+
+.pe-couleur {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.pe-couleur input[type="color"] {
+  width: 3rem;
+  height: 2.5rem;
+  border: 1px solid var(--border-default-grey);
+  padding: 0;
+}
+
+.pe-vide {
+  color: var(--text-mention-grey);
+  margin: 0;
+}
+
+.pd-pied-sans-marque .fr-footer__content { flex-basis: 100%; max-width: 100%; margin-left: 0; }
+
+/* Déclaration d'accessibilité : elle prend la place du contenu, entre l'en-tête et le pied de page. */
+.pd-voir-declaration > *:not(.pd-entete, .pd-pied, .pd-declaration, script, style) { display: none !important; }
+.pd-declaration > p, .pd-declaration > ul { max-width: 50rem; }
+.pd-declaration h1:focus { outline: none; }
+.pe-declaration h2 { margin-top: 1rem; }
