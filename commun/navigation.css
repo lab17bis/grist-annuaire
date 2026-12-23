@@ -1,4 +1,4 @@
-/* Navigation et onglets communs des widgets (NavLab). Fichier partagé : même copie dans chaque dépôt.
+/* Navigation, onglets et volets communs des widgets (NavLab). Fichier partagé : même copie dans chaque dépôt.
    Composants du DSFR (fr-nav, fr-tabs), avec deux ajustements : une seule ligne qui défile sur téléphone,
    et un début aligné sur la même ligne gauche que le titre et le contenu. */
 .lab-nav { position: relative; margin: 0 0 1.5rem; }
@@ -19,3 +19,18 @@
 .lab-onglets a.fr-tabs__tab { text-decoration: none; }
 .lab-panneau:focus { outline-offset: 4px; }
 @media print { .lab-nav, .lab-onglets { display: none !important; } }
+
+/* Volets : le <details> du navigateur, présenté comme l'accordéon du DSFR. Une ligne entière à toucher, un chevron à droite.
+   Le comportement (clavier, lecteurs d'écran, impression) reste celui du navigateur. Les menus et listes qui utilisent
+   <details> pour autre chose sont laissés de côté. */
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) { padding: 0; border: 0; background: none; box-shadow: inset 0 1px 0 0 var(--border-default-grey), 0 1px 0 0 var(--border-default-grey); }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details)[open] { padding-bottom: 1rem; }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) > summary { display: flex; align-items: center; gap: 1rem; box-sizing: border-box; min-height: 3rem; margin: 0; padding: .75rem 1rem; list-style: none; font-size: 1rem; line-height: 1.5rem; font-weight: 500; color: var(--text-action-high-blue-france); cursor: pointer; }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) > summary::-webkit-details-marker { display: none; }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) > summary::after { content: ""; flex: none; width: 1rem; height: 1rem; margin-left: auto; background: currentColor; -webkit-mask: url("../vendor/dsfr/icons/arrows/arrow-down-s-line.svg") center / 100% no-repeat; mask: url("../vendor/dsfr/icons/arrows/arrow-down-s-line.svg") center / 100% no-repeat; transition: transform .2s; }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) > summary:hover { background: var(--background-default-grey-hover); }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details)[open] > summary { margin-bottom: 1rem; background: var(--background-open-blue-france); }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details)[open] > summary::after { transform: rotate(180deg); }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) > :not(summary) { margin-left: 1rem; margin-right: 1rem; }
+@media (prefers-reduced-motion: reduce) { details > summary::after { transition: none !important; } }
+details:not(.ga-table, .tb-multi, .ed-avance, .ed-colonnes, .ed-menu, .qd-accuse__details) + :is(p, .fr-input-group, .fr-select-group) { margin-top: 1.5rem; }

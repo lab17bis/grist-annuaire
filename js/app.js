@@ -484,7 +484,8 @@
     var f = etat.f;
     var fonctions = {}; data.Personnes.forEach(function (p) { var x = String(p.Fonction || '').trim(); if (x) fonctions[x] = 1; });
     var h = navigation('personnes') + '<div class="an-titre-ligne"><h1 class="fr-h3">Personnes <span class="an-compte">(' + data.Personnes.filter(function (p) { return !archivee(p); }).length + ' actives)</span></h1>' +
-      '<a class="fr-btn fr-icon-add-line fr-btn--icon-left" href="#/nouvelle-personne">Ajouter une personne</a></div>' + blocAlerte() + blocMiseAJour();
+      '<div class="lab-gestes">' + window.ExportLab.bouton('annuaire', { csv: true, imprimer: true, copier: 'Copier les adresses' }) +
+      '<a class="fr-btn fr-icon-add-line fr-btn--icon-left" href="#/nouvelle-personne">Ajouter une personne</a></div></div>' + blocAlerte() + blocMiseAJour();
     h += '<div class="fr-search-bar an-recherche" role="search"><label class="fr-label" for="f-q">Rechercher une personne</label>' +
       '<input class="fr-input" type="search" id="f-q" data-filtre="q" value="' + esc(f.q) + '" placeholder="Nom, courriel, fonction, structure…" autocomplete="off"></div>';
     h += '<div class="an-filtres">' +
@@ -503,10 +504,32 @@
     return h;
   }
 
+  // Export de la liste affichée : mêmes filtres, mêmes colonnes que le tableau, toutes les pages de résultats.
+  var toutAfficher = false;
+  window.ExportLab.definir('annuaire', {
+    csv: function () {
+      var champs = champsActifs().filter(function (c) { return /^Telephone_/.test(c.col); });
+      return window.ExportLab.csv('annuaire', [['Nom', 'Structure'].concat(R.champs.fonction ? ['Fonction'] : [], ['Courriel'], champs.map(function (c) { return c.libelle; }))].concat(filtrer().map(function (p) {
+        return [p.Nom || 'Sans nom', cheminStructure(p.Structure)].concat(R.champs.fonction ? [p.Fonction || ''] : [], [emailDe(p) || ''], champs.map(function (c) { return p[c.col] || ''; }));
+      })));
+    },
+    imprimer: function () {
+      toutAfficher = true; rendreResultats();
+      window.addEventListener('afterprint', function () { toutAfficher = false; rendreResultats(); }, { once: true });
+      window.print();
+    },
+    copier: function () {
+      var l = filtrer().map(emailDe).filter(function (e, i, t) { return e && t.indexOf(e) === i; });
+      if (!l.length) throw new Error('Aucune adresse dans cette liste.');
+      return window.ExportLab.copier(l.join('; ')).then(function () { return l.length + (l.length > 1 ? ' adresses copiées.' : ' adresse copiée.'); });
+    }
+  });
+
   function resultatsPersonnes() {
-    var res = filtrer(), total = res.length, pages = Math.max(1, Math.ceil(total / PAR_PAGE));
+    var PAR_PAGE_ICI = toutAfficher ? 100000 : PAR_PAGE;
+    var res = filtrer(), total = res.length, pages = Math.max(1, Math.ceil(total / PAR_PAGE_ICI));
     if (etat.page >= pages) etat.page = pages - 1;
-    var vue = res.slice(etat.page * PAR_PAGE, (etat.page + 1) * PAR_PAGE);
+    var vue = res.slice(etat.page * PAR_PAGE_ICI, (etat.page + 1) * PAR_PAGE_ICI);
     var champs = champsActifs().filter(function (c) { return /^Telephone_/.test(c.col); });
     var h = '<p class="an-resultat" role="status" aria-live="polite">' + total + ' personne' + (total > 1 ? 's' : '') + (total !== data.Personnes.length ? ' sur ' + data.Personnes.length : '') + '</p>';
     if (etat.f.statut === 'purge' && total) {

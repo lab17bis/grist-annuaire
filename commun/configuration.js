@@ -288,6 +288,7 @@
       titre.hidden = i === "apercu";
       titre.textContent = nomRubrique(i) + " - " + (opt.nom || "Widget");
       if (i === "apercu") { rendreApercu(); }
+      if (i === "publication" && global.PageEditeur && global.PageEditeur.placerAlerte) { global.PageEditeur.placerAlerte(zone("publication"), opt.page, function () { afficher("page"); }); }
       if (i === "publication" && opt.publication && opt.publication.publier) { resultatPublier(zone("publication"), opt.publication.publier, id); }
       if (i === "statistiques") {
         if (!statsMontees) { statsMontees = global.VisitesLab.monterStatistiques(zone("statistiques"), { outil: opt.outil, detail: opt.detail === true }); }

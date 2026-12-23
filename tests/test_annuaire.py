@@ -90,7 +90,7 @@ with sync_playwright() as p:
     verifier('structure supprimée, personnes détachées', e['structures'] == 10 and pg.evaluate('window.anEtat().personnes') > 0)
     # Import
     pg.goto(URL + '#/importer'); pg.wait_for_selector('#imp-texte', state='attached')
-    pg.locator('details summary').click()
+    pg.locator('#an-app details summary').click()
     pg.fill('#imp-texte', 'Prénom;Nom;Courriel;Service;Fonction\nAnne;Nouvelle;anne.nouvelle@exemple.fr;DATA;Statisticienne\nCamille;Martin;;INNOV;\nX;Y;adresse-invalide;;\nBob;Neuf;bob.neuf@exemple.fr;Mission inconnue;\n')
     pg.get_by_role('button', name='Lire ce contenu').click(); pg.wait_for_selector('.an-apercu-import')
     txt = pg.locator('#an-app').inner_text()

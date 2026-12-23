@@ -82,3 +82,9 @@
 }
 
 .pd-pied-sans-marque .fr-footer__content { flex-basis: 100%; max-width: 100%; margin-left: 0; }
+
+/* Déclaration d'accessibilité : elle prend la place du contenu, entre l'en-tête et le pied de page. */
+.pd-voir-declaration > *:not(.pd-entete, .pd-pied, .pd-declaration, script, style) { display: none !important; }
+.pd-declaration > p, .pd-declaration > ul { max-width: 50rem; }
+.pd-declaration h1:focus { outline: none; }
+.pe-declaration h2 { margin-top: 1rem; }
