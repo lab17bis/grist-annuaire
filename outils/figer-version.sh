@@ -12,7 +12,7 @@ rm -rf "$DEST"
 mkdir "$DEST"
 for f in *; do
   case "$f" in
-    v[0-9]*|tests|docs|outils|modele|widget-test|README.md|*.grist) continue ;;
+    v[0-9]*|tests|docs|outils|modele|widget-test|README.md|versions.json|*.grist) continue ;;
   esac
   cp -R "$f" "$DEST/"
 done
