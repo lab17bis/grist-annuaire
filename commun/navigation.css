@@ -43,3 +43,13 @@ dialog.fr-modal { width: 100%; height: 100%; max-width: none; max-height: none; 
 .lab-pagination { margin: 1.5rem 0; }
 .lab-pagination .fr-pagination__link { cursor: pointer; }
 @media (max-width: 36em) { .lab-pagination .fr-pagination__link { margin-left: .125rem; margin-right: .125rem; } }
+
+/* Chiffres clés : bandeau commun à tous les widgets (NavLab.chiffres). */
+.lab-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem; list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.lab-chiffre { padding: .25rem 0 .25rem 1rem; border-left: 4px solid var(--border-action-high-blue-france); }
+.lab-chiffre--vert { border-left-color: var(--border-plain-success); }
+.lab-chiffre--orange { border-left-color: var(--border-plain-warning); }
+.lab-chiffre--rouge { border-left-color: var(--border-plain-error); }
+.lab-chiffre__n { display: block; font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--text-title-grey); font-variant-numeric: tabular-nums; }
+.lab-chiffre__lib { display: block; font-size: .875rem; line-height: 1.25rem; }
+.lab-chiffre__detail { display: block; font-size: .75rem; line-height: 1.25rem; color: var(--text-mention-grey); }

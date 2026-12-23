@@ -6,7 +6,7 @@ L'annuaire n'a pas de base à lui. Il gère les tables `Personnes` et `Structure
 
 Tout se règle dans Grist, sans toucher au code. Le dépôt ne contient que le code : aucune donnée réelle.
 
-Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-annuaire/v1/>
+Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-annuaire/v2/>
 
 ## À quoi ça sert
 
@@ -40,7 +40,7 @@ Si les tables ont déjà des règles posées par un autre outil (par exemple gri
 
 ## Le brancher en 3 minutes
 
-1. **Ajouter le widget** : dans un document Grist, *Ajouter › Ajouter une page › Personnalisé*, sur n'importe quelle table. Choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-annuaire/v1/` et donnez l'**accès complet au document**.
+1. **Ajouter le widget** : dans un document Grist, *Ajouter › Ajouter une page › Personnalisé*, sur n'importe quelle table. Choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-annuaire/v2/` et donnez l'**accès complet au document**.
 2. **Installer** :
    - document sans table `Personnes` : *Créer les tables* (ou *avec un exemple fictif*). Le widget crée `Personnes`, `Structures` et `Comptes`, puis les règles d'accès ;
    - document qui a déjà `Personnes` (grist-projet, espace communauté…) : un bandeau propose *Mettre le document à jour*. Seules les colonnes manquantes sont ajoutées ; rien n'est renommé, converti ni supprimé. Puis onglet *Réglages*, rubrique *Règles d'accès*.
@@ -81,7 +81,7 @@ Les colonnes propres à d'autres outils (`Role` de grist-projet, `Groupes` de l'
 
 - **L'héberger chez vous** : copiez le dépôt (*Fork*), activez GitHub Pages ou déposez les fichiers sur un serveur web statique, puis changez l'adresse du widget dans Grist. Aucune compilation.
 - **Tests** : `python3 -m http.server 8790` à la racine, puis `python3 tests/test_annuaire.py` (Playwright).
-- **Version stable** : `sh outils/figer-version.sh 1` copie le code servi dans `v1/`.
+- **Version stable** : `sh outils/figer-version.sh 2` copie le code servi dans `v2/`.
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
@@ -114,7 +114,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version d'essai
 
-L'adresse `…/v1/` est la version stable : c'est la seule à utiliser dans un document en service. L'adresse sans numéro suit la version en cours et sert à essayer les nouveautés.
+L'adresse `…/v2/` est la version stable : c'est la seule à utiliser dans un document en service. L'adresse sans numéro suit la version en cours et sert à essayer les nouveautés.
+
+### Passer de la version 1 à la version 2
+
+Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
 
 Pour publier une nouvelle version stable : essayez d'abord à l'adresse sans numéro, puis lancez `sh outils/publier-version.sh 1` (ou `2` pour une version qui change les tables). Le script contrôle les pages, copie la version, pose une étiquette et publie. En cas de problème, `sh outils/revenir-version.sh <étiquette>` (ou `<commit> 1`) remet la version stable dans un état antérieur.
 

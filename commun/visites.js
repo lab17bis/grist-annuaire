@@ -23,11 +23,12 @@
  * Comptage automatique coupé par l'attribut data-auto="false" de la balise script, ou par VisitesLab.automatique(false).
  * VisitesLab.evenement(options) compte une action précise sur un élément (détail par élément, facultatif) : consultation
  *                                d'une fiche, téléchargement, clic sur un lien. Ligne de la table Visites avec les colonnes Action et Element.
- *   options.action  : « Consultation », « Téléchargement » ou « Lien »
+ *   options.action  : « Consultation », « Téléchargement », « Lien », « Utile », « Donne une idée » ou « Pas utile »
  *   options.element : nom de l'élément (titre de la ressource, de la proposition…), 200 signes au plus
  *   options.outil, options.page, options.lien, options.base : comme pour demarrer()
  *   Rien n'est compté tant que le détail n'est pas prêt dans le document (colonnes ajoutées par l'onglet Statistiques) et activé
  *   pour l'outil : l'appel est alors sans effet, jamais une erreur. Une consultation compte une seule fois par chargement.
+ * VisitesLab.suiviActif(options)  -> Promise<booléen> : le détail par élément est-il compté ici ? (pour ne pas poser une question sans réponse gardée)
  * VisitesLab.monterStatistiques(zone, { outil, page, detail }) : onglet « Statistiques » de l'éditeur (dans Grist).
  *   detail: true quand l'outil compte des éléments (evenement) : l'onglet propose alors le suivi détaillé et le classement par élément.
  * VisitesLab.lireReglages()      -> Promise<{ lien, base, section, grist } | null>
@@ -37,7 +38,8 @@
 
   var TABLE = "Visites";
   var COL_CONFIG = "Config_visites";
-  var ACTIONS = ["Consultation", "Téléchargement", "Lien"];
+  // Les trois dernières sont les réponses à « Cette fiche vous a-t-elle été utile ? » (catalogue).
+  var ACTIONS = ["Consultation", "Téléchargement", "Lien", "Utile", "Donne une idée", "Pas utile"];
   // Outils pour lesquels le détail par élément est actif par défaut ; réglable pour chaque outil dans l'onglet Statistiques.
   var DETAIL_DEFAUT = ["grist-catalogue", "grist-consultation", "grist-portail"];
   var ROBOTS = /bot|crawl|spider|slurp|scrap|headless|lighthouse|pagespeed|pingdom|uptime|monitor|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|skype|curl|wget|python|java\/|httpclient|okhttp|go-http|phantom|selenium|puppeteer|playwright/i;
@@ -211,6 +213,12 @@
     }).catch(function () { return false; });
   }
 
+  function suiviActif(opts) {
+    opts = opts || {};
+    if (!memoReglages) { memoReglages = lireReglages(opts); }
+    return memoReglages.then(function (r) { return !!r && detailActif(r, opts.outil || outilParDefaut()) && (!dansGrist() || !!r.grist); }).catch(function () { return false; });
+  }
+
   // Démarrage automatique : une fois la page chargée, sauf si l'outil s'en charge (VisitesLab.automatique(false)).
   function auto() {
     setTimeout(function () { if (!autoCoupe && !demande) { demarrer({}); } }, 50);
@@ -221,8 +229,8 @@
 
   var JOUR = 86400000;
   var compteurUi = 0;
-  var STYLE = ".vl-stats{max-width:62rem}.vl-chiffres{display:flex;flex-wrap:wrap;gap:1rem;margin:0 0 1.5rem}.vl-chiffre{flex:1 1 9rem;border:1px solid var(--border-default-grey,#ddd);padding:.75rem 1rem}" +
-    ".vl-chiffre b{display:block;font-size:1.75rem;line-height:2.25rem}.vl-barres{display:flex;align-items:flex-end;gap:2px;height:10rem;border-bottom:1px solid var(--border-default-grey,#ccc);margin:.5rem 0 .25rem}" +
+  var STYLE = ".vl-stats{max-width:62rem}.vl-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:1rem;margin:0 0 1.5rem}.vl-chiffre{border-left:4px solid var(--border-action-high-blue-france,#000091);padding:.25rem 0 .25rem 1rem;font-size:.875rem;line-height:1.25rem}" +
+    ".vl-chiffre b{display:block;font-size:1.5rem;line-height:2rem}.vl-barres{display:flex;align-items:flex-end;gap:2px;height:10rem;border-bottom:1px solid var(--border-default-grey,#ccc);margin:.5rem 0 .25rem}" +
     ".vl-barre{flex:1 1 0;min-width:2px;background:var(--background-action-high-blue-france,#000091);position:relative}.vl-barre[data-v='0']{background:transparent}" +
     ".vl-axe{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-mention-grey,#666);margin-bottom:1.5rem}.vl-filtres{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end}" +
     ".vl-filtres .fr-select-group{flex:1 1 12rem;margin-bottom:1rem}";
@@ -442,9 +450,11 @@
     function blocDetail(m, actif, parElement) {
       if (!compteDesElements || !m.config.detailPret || !actif) { return ""; }
       var cles = Object.keys(parElement).sort(function (a, b) { var x = parElement[a], y = parElement[b]; return (y.c + y.t + y.l) - (x.c + x.t + x.l) || (y.c - x.c) || a.localeCompare(b); });
+      // Réponses « utile ? » : trois colonnes de plus, seulement quand il y en a.
+      var avis = cles.some(function (k) { var e = parElement[k]; return e.u + e.i + e.n > 0; });
       return "<h3 class=\"fr-h6 fr-mt-3w\">Par élément</h3>" +
-        (cles.length ? "<div class=\"fr-table fr-table--sm\"><table><thead><tr><th scope=\"col\">Élément</th><th scope=\"col\">Consultations</th><th scope=\"col\">Téléchargements</th><th scope=\"col\">Clics sur un lien</th></tr></thead><tbody>" +
-          cles.map(function (k) { var e = parElement[k]; return "<tr><td>" + esc(k) + "</td><td>" + e.c + "</td><td>" + e.t + "</td><td>" + e.l + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+        (cles.length ? "<div class=\"fr-table fr-table--sm\"><table><thead><tr><th scope=\"col\">Élément</th><th scope=\"col\">Consultations</th><th scope=\"col\">Téléchargements</th><th scope=\"col\">Clics sur un lien</th>" + (avis ? "<th scope=\"col\">Utile</th><th scope=\"col\">Donne une idée</th><th scope=\"col\">Pas utile</th>" : "") + "</tr></thead><tbody>" +
+          cles.map(function (k) { var e = parElement[k]; return "<tr><td>" + esc(k) + "</td><td>" + e.c + "</td><td>" + e.t + "</td><td>" + e.l + "</td>" + (avis ? "<td>" + e.u + "</td><td>" + e.i + "</td><td>" + e.n + "</td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" +
           "<p class=\"fr-text--sm\">Une consultation compte une fois par chargement de la page. Le téléchargement et le clic sur un lien comptent à chaque fois.</p>"
           : "<p class=\"fr-text--sm\">Aucune action comptée sur la période.</p>");
     }
@@ -469,7 +479,7 @@
       var ptDe = debutPeriode(etat.periode);
       var evChoisis = evts.filter(function (v) { return v.outil === outil && v.d >= ptDe && (!etat.contexte || v.contexte === etat.contexte); });
       var parElement = {};
-      evChoisis.forEach(function (v) { var e = parElement[v.element] = parElement[v.element] || { c: 0, t: 0, l: 0 }; if (v.action === "Consultation") { e.c++; } else if (v.action === "Téléchargement") { e.t++; } else { e.l++; } });
+      evChoisis.forEach(function (v) { var e = parElement[v.element] = parElement[v.element] || { c: 0, t: 0, l: 0, u: 0, i: 0, n: 0 }; e[{ "Téléchargement": "t", "Lien": "l", "Utile": "u", "Donne une idée": "i", "Pas utile": "n" }[v.action] || "c"]++; });
       var actif = detailActif({ detailPret: m.config.detailPret === true, detail: m.config.detail || {} }, outil);
       var pagesOutil = {};
       toutes.forEach(function (v) { if (v.outil === outil) { pagesOutil[v.page] = (pagesOutil[v.page] || 0) + 1; } });
@@ -559,6 +569,7 @@
   global.VisitesLab = {
     demarrer: demarrer,
     evenement: evenement,
+    suiviActif: suiviActif,
     automatique: function (oui) { autoCoupe = !oui; },
     lireReglages: lireReglages,
     monterStatistiques: monterStatistiques,
