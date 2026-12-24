@@ -52,3 +52,11 @@ a[href="#/reglages"], a[href="#reglages"], li:has(> a[href="#/reglages"]), #gc-r
   .cl-barre { gap: 0 .5rem; }
   .cl-nom { overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Nouvelle version proposée (migration.js) : bandeau du DSFR au-dessus de la barre, confirmation après la mise à jour. */
+.lab-migration__lien { font: inherit; color: inherit; text-decoration: underline; text-underline-offset: .25em; background: none; padding: 0; cursor: pointer; }
+button.lab-migration__lien.fr-link { color: var(--text-action-high-blue-france); }
+.lab-migration__lien.fr-notice__link::after { content: none; }
+.fr-notice.lab-migration .fr-container { max-width: none; }
+.lab-migration--faite { margin: 1rem; }
+@media print { .lab-migration { display: none !important; } }

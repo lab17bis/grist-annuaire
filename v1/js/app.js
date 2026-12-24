@@ -920,23 +920,7 @@
   // Vue : import d'un fichier CSV
   // ---------------------------------------------------------------------------
 
-  function lireCsv(texte) {
-    texte = String(texte || '').replace(/^﻿/, '');
-    var premiere = texte.split(/\r?\n/)[0] || '';
-    var sep = [';', ',', '\t'].map(function (s) { return [s, premiere.split(s).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
-    var lignes = [], ligne = [], cell = '', guill = false;
-    for (var i = 0; i < texte.length; i++) {
-      var c = texte[i];
-      if (guill) {
-        if (c === '"' && texte[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') guill = false; else cell += c;
-      } else if (c === '"') guill = true;
-      else if (c === sep) { ligne.push(cell); cell = ''; }
-      else if (c === '\n' || c === '\r') { if (c === '\r' && texte[i + 1] === '\n') i++; ligne.push(cell); cell = ''; if (ligne.some(function (x) { return x.trim(); })) lignes.push(ligne); ligne = []; }
-      else cell += c;
-    }
-    ligne.push(cell); if (ligne.some(function (x) { return x.trim(); })) lignes.push(ligne);
-    return { entetes: (lignes.shift() || []).map(function (x) { return x.trim(); }), lignes: lignes };
-  }
+  function lireCsv(texte) { return window.ImportLab.lire(texte); }
   function champsImport() {
     return [['nomComplet', 'Nom complet'], ['prenom', 'Prénom'], ['nomFamille', 'Nom de famille'], ['email', 'Courriel'], ['structure', 'Structure (nom ou sigle)']]
       .concat(champsActifs().filter(function (c) { return c.type !== 'case'; }).map(function (c) { return [c.col, c.libelle]; }));
@@ -1602,9 +1586,7 @@
       return;
     }
     if (t.id === 'imp-fichier' && t.files && t.files[0]) {
-      var f = t.files[0], lecteur = new FileReader();
-      lecteur.onload = function () { demarrerImport(lecteur.result, f.name); };
-      lecteur.readAsText(f, 'utf-8');
+      window.ImportLab.fichier(t.files[0], demarrerImport);
       return;
     }
     if (t.hasAttribute('data-corr')) { etat.imp.corr[t.getAttribute('data-corr')] = t.value === '' ? undefined : num(t.value); rendre(); return; }

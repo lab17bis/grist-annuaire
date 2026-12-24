@@ -117,5 +117,15 @@
     return h + b(page + 1, "Page suivante", "next fr-pagination__link--lg-label", "", page === pages - 1) + b(pages - 1, "Dernière page", "last", "", page === pages - 1) + "</ul></nav>";
   }
 
-  global.NavLab = { nav: nav, onglets: onglets, panneau: panneau, pagination: pagination };
+  // Chiffres clés : le même bandeau dans tous les widgets. liste : [{ n: valeur, html: valeur déjà en HTML, lib: libellé, detail, etat }]
+  // etat : "vert", "orange" ou "rouge" ; le libellé doit suffire à comprendre, la couleur ne fait que l'appuyer.
+  function chiffres(liste, o) {
+    o = o || {};
+    return "<ul class=\"lab-chiffres" + (o.classe ? " " + o.classe : "") + "\"" + (o.libelle ? " aria-label=\"" + esc(o.libelle) + "\"" : "") + ">" + liste.map(function (c) {
+      return "<li class=\"lab-chiffre" + (c.etat ? " lab-chiffre--" + c.etat : "") + "\"><span class=\"lab-chiffre__n\">" + (c.html !== undefined ? c.html : esc(c.n)) + "</span> <span class=\"lab-chiffre__lib\">" + esc(c.lib) + "</span>" +
+        (c.detail ? " <span class=\"lab-chiffre__detail\">" + esc(c.detail) + "</span>" : "") + "</li>";
+    }).join("") + "</ul>";
+  }
+
+  global.NavLab = { nav: nav, onglets: onglets, panneau: panneau, pagination: pagination, chiffres: chiffres };
 })(typeof window !== "undefined" ? window : globalThis);
